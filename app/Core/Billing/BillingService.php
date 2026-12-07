@@ -139,6 +139,7 @@ class BillingService
         $history = $invoice->status_history ?? [];
         $history[] = ['status' => 'void', 'reason' => $reason, 'actor_id' => $userId, 'actor_name' => User::find($userId)?->name, 'created_at' => $at->toIso8601String()];
         $invoice->update(['status' => 'void', 'voided_at' => $at, 'void_reason' => $reason, 'voided_by' => $userId, 'status_history' => $history]);
+        DoctorFeeService::cancelForInvoice($invoice);
     }
 
     public static function reopen(Invoice $invoice, string $reason, int $userId): void

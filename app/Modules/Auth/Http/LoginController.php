@@ -64,6 +64,12 @@ class LoginController extends Controller
             return back()->withErrors(['email' => 'Email atau password salah.'])->onlyInput('email');
         }
         $expectedType = config('erp.mode') === 'local' ? 'OUTLET' : 'MANAJEMEN';
+        // Spec HR keputusan 9: pegawai keluar (di cloud maupun lokal, status turun lewat sinkronisasi).
+        if (\App\Core\Hr\HrService::hasExited($user) || (! $user->is_active && \Illuminate\Support\Facades\Schema::hasTable('e_employees') && DB::table('e_employees')->where('user_id', (string) $user->id)->where('status', 'keluar')->exists())) {
+            \App\Core\Hr\HrService::processExits();
+
+            return back()->withErrors(['email' => 'Akun Anda sudah tidak aktif.'])->onlyInput('email');
+        }
         if ($user->pending_activation && $user->account_type === $expectedType) {
             return back()->withErrors(['email' => 'Akun Anda belum diaktifkan. Hubungi IT atau Admin Outlet.'])->onlyInput('email');
         }

@@ -20,6 +20,7 @@
         @case('siren')<path d="M5 18h14l-1-9a6 6 0 0 0-12 0l-1 9Zm-2 3h18M12 3V1M4 5 2 3m18 2 2-2M2 12H1m22 0h-1"/>@break
         @case('shopping-cart')<circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 3h2l3 12h12l3-9H5"/>@break
         @case('users')<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m8-14a4 4 0 1 1-8 0 4 4 0 0 1 8 0m4 2a4 4 0 0 1 0 8m2 4h2v-2a4 4 0 0 0-3-3.9"/>@break
+        @case('user')<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>@break
         @case('database')<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5m-18 7c0 1.7 4 3 9 3s9-1.3 9-3m-18 7c0 1.7 4 3 9 3s9-1.3 9-3"/>@break
         @case('shield-check')<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Zm-4-11 3 3 5-5"/>@break
         @case('truck')<path d="M3 6h12v12H3zM15 10h4l3 4v4h-7m-8 0a2 2 0 1 0 4 0m8 0a2 2 0 1 0 4 0"/>@break

@@ -3,4 +3,4 @@
 <button onclick="window.print()">Cetak</button><h2>Slip Gaji — {{ $slip->period }}</h2><div>{{ $emp->name ?? '' }} · NIP {{ $emp->nip ?? '-' }} · {{ $emp->position ?? '' }}</div><hr>
 <pre style="font-family:inherit;white-space:pre-wrap">{{ $slip->detail }}</pre><hr>
 <table><tr><td>Bruto</td><td class="r">Rp {{ number_format($slip->gross, 0, ',', '.') }}</td></tr><tr><td>Potongan</td><td class="r">Rp {{ number_format($slip->deductions, 0, ',', '.') }}</td></tr><tr><td><b>Diterima (netto)</b></td><td class="r"><b>Rp {{ number_format($slip->net, 0, ',', '.') }}</b></td></tr></table>
-<p style="color:#666;font-size:12px">PPh 21 pada slip ini adalah perkiraan.</p></body></html>
+<p style="color:#666;font-size:12px">PPh 21 memakai TER bulanan (PMK 168/2023); masa Desember dihitung setahun.</p></body></html>

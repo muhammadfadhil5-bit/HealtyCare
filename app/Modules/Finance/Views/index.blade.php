@@ -19,6 +19,11 @@
         ['Tutup buku', 'Kunci bulan yang sudah selesai', 'finance.closing'],
         ['Persetujuan', $approvals.' menunggu Owner', 'finance.approvals'],
     ];
+    // Spec HR §8: Finance menyetujui & membayar gaji, serta menyetujui aturan PPh 21 dan BPJS.
+    if (auth()->user()->can('hr.payroll.approve') && \Illuminate\Support\Facades\Route::has('payroll.finance')) {
+        $cards[] = ['Gaji', \Illuminate\Support\Facades\DB::table('e_payslips')->where('status', 'menunggu')->count().' slip menunggu persetujuan · '.\Illuminate\Support\Facades\DB::table('e_payslips')->where('status', 'disetujui')->count().' siap dibayar', 'payroll.finance'];
+        $cards[] = ['Aturan PPh 21 & BPJS', \Illuminate\Support\Facades\DB::table('hr_rules')->where('status', 'pending')->count().' usulan SDM menunggu', 'payroll.rules'];
+    }
     foreach (\App\Core\Entities\EntityRegistry::forModule('Finance') as $k => $e) {
         if (! ($e['hidden'] ?? false) && in_array($e['mode'] ?? 'both', ['both', config('erp.mode')], true)) {
             $cards[] = [$e['label'], \Illuminate\Support\Facades\DB::table('e_'.$k)->count().' data · '.count($e['fields']).' kolom', ['entity.index', $k]];

@@ -21,6 +21,13 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
+        // Spec HR C24: isi awal departemen sesuai katalog.
+        foreach (['Finance', 'SDM', 'Purchasing', 'GA', 'Marketing', 'IT', 'Operasional'] as $dept) {
+            if (! \Illuminate\Support\Facades\DB::table('e_departments')->where('name', $dept)->exists()) {
+                \App\Models\Entity::for('departments')->newQuery()->create(['name' => $dept, 'is_active' => true]);
+            }
+        }
+
         // Tarif awal (nanti dikelola manajemen di cloud)
         foreach ([
             ['KONS-UMUM', 'Konsultasi Dokter Umum', 'konsultasi', 50000], ['KONS-GIGI', 'Konsultasi Dokter Gigi', 'konsultasi', 75000],

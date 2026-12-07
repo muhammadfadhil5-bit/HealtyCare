@@ -43,8 +43,17 @@ class User extends Authenticatable
         return ['email_verified_at' => 'datetime', 'password' => 'hashed', 'is_active' => 'boolean', 'must_change_password' => 'boolean', 'is_locked' => 'boolean', 'password_changed_at' => 'datetime', 'two_factor_enabled' => 'boolean', 'pending_activation' => 'boolean', 'two_factor_secret' => 'encrypted'];
     }
 
+    /** Spec HR §7 / K1: data gaji hanya HR, Finance, Owner. IT (['*']) tetap tidak boleh. */
+    public const SALARY_PERMISSIONS = ['hr.salary.view', 'hr.payroll.run', 'hr.payroll.approve', 'hr.payroll.pay', 'hr.rules.manage', 'hr.rules.approve'];
+
     public function hasPermission(string $permission): bool
     {
+        if ($permission === 'self.view') {
+            return true; // Menu Data Saya untuk semua role.
+        }
+        if ($this->role === 'it' && in_array($permission, self::SALARY_PERMISSIONS, true)) {
+            return false;
+        }
         $perms = config("rbac.roles.{$this->role}", []);
 
         return in_array('*', $perms, true) || in_array($permission, $perms, true);

@@ -52,7 +52,7 @@ class MenuBuilder
                 $items[0]['label'] = 'Dashboard '.$user->roleLabel();
             }
 
-            return $items;
+            return $this->personal($user, $items);
         }
 
         // Keep the front-desk flow in a predictable order regardless of outlet service order.
@@ -120,6 +120,20 @@ class MenuBuilder
                 'built' => true,
             ];
         }
+
+        return $this->personal($user, $items);
+    }
+
+    /** Spec HR §6: Persetujuan Tim untuk atasan, dan Data Saya untuk semua role (di bagian bawah menu). */
+    private function personal($user, array $items): array
+    {
+        if (! $user || ! Route::has('self.index')) {
+            return $items;
+        }
+        if (Route::has('team.index') && \App\Core\Hr\HrService::isSupervisor($user)) {
+            $items[] = ['module' => 'TeamApproval', 'label' => 'Persetujuan Tim', 'icon' => 'users', 'url' => route('team.index'), 'active' => request()->routeIs('team.*'), 'built' => true];
+        }
+        $items[] = ['module' => 'MyData', 'label' => 'Data Saya', 'icon' => 'user', 'url' => route('self.index'), 'active' => request()->routeIs('self.*'), 'built' => true];
 
         return $items;
     }

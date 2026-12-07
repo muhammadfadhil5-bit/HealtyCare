@@ -32,9 +32,11 @@ return [
     'packages' => ['module' => 'MasterData', 'label' => 'Paket Layanan & Bundling', 'mode' => 'cloud', 'down' => true, 'list' => ['code', 'name', 'price', 'sessions'], 'fields' => [
         'code' => $t('Kode', true), 'name' => $t('Nama paket', true), 'price' => $m('Harga paket', true), 'sessions' => $n('Jumlah sesi', true), 'valid_days' => $n('Berlaku (hari)'), 'description' => $x('Isi paket'),
     ]],
-    'doctor_fee_rules' => ['module' => 'MasterData', 'label' => 'Aturan Fee Dokter', 'mode' => 'cloud', 'down' => true, 'list' => ['doctor_id', 'tariff_code', 'fee_type', 'value'], 'fields' => [
-        'doctor_id' => $t('ID user dokter (atau *)', true), 'tariff_code' => $t('Kode tarif (atau *)', true),
+    // Spec HR C27 (K4): skema fee nakes diatur SDM; tetap dikirim turun ke outlet.
+    'doctor_fee_rules' => ['module' => 'HrPayroll', 'label' => 'Skema Fee Nakes', 'mode' => 'cloud', 'down' => true, 'list' => ['doctor_id', 'tariff_code', 'insurer_id', 'fee_type', 'value', 'valid_to'], 'fields' => [
+        'doctor_id' => $t('ID user nakes: dokter, perawat, bidan (atau *)', true), 'tariff_code' => $t('Kode tarif (atau *)', true), 'insurer_id' => $t('ID penjamin (kosong = semua)'),
         'fee_type' => $s('Jenis', ['percent' => 'Persen dari tarif', 'fixed' => 'Nominal tetap']), 'value' => $m('Nilai', true),
+        'valid_from' => $d('Berlaku mulai'), 'valid_to' => $d('Berlaku sampai'),
     ]],
 
     // ================= CLOUD: penjamin =================
@@ -97,26 +99,46 @@ return [
     ]],
 
     // ================= CLOUD: SDM, marketing, GA, telemedicine =================
-    'departments' => ['module' => 'HrPayroll', 'label' => 'Departemen', 'mode' => 'cloud', 'list' => ['name', 'head'], 'fields' => ['name' => $t('Nama', true), 'head' => $t('Kepala')]],
-    'employees' => ['module' => 'HrPayroll', 'label' => 'Karyawan', 'mode' => 'cloud', 'list' => ['nip', 'name', 'department_id', 'position', 'base_salary'], 'fields' => [
-        'nip' => $t('NIP', true), 'name' => $t('Nama', true), 'department_id' => $ref('Departemen', 'departments', 'name', false), 'position' => $t('Jabatan'),
-        'join_date' => $d('Tgl masuk'), 'shift_id' => $ref('Shift', 'shifts', 'name', false), 'ptkp_status' => $s('Status PTKP', ['TK0' => 'TK/0', 'K0' => 'K/0', 'K1' => 'K/1', 'K2' => 'K/2', 'K3' => 'K/3'], false), 'base_salary' => $m('Gaji pokok', true), 'user_id' => $t('ID user login (opsional)'),
+    'departments' => ['module' => 'HrPayroll', 'label' => 'Departemen', 'mode' => 'cloud', 'list' => ['name', 'head_user_id'], 'fields' => ['name' => $t('Nama', true), 'head' => $t('Kepala (teks lama)'), 'head_user_id' => $ref('Kepala departemen (akun, = atasan langsung)', '@users', 'name', false)]],
+    // Spec HR §3 C24: jabatan sebagai master.
+    'positions' => ['module' => 'HrPayroll', 'label' => 'Jabatan', 'mode' => 'cloud', 'list' => ['name'], 'fields' => ['name' => $t('Nama jabatan', true)]],
+    'employees' => ['module' => 'HrPayroll', 'label' => 'Karyawan', 'mode' => 'cloud', 'perm' => 'hr.salary.view', 'list' => ['nip', 'name', 'department_id', 'position', 'base_salary'], 'fields' => [
+        'nip' => $t('NIP', true), 'name' => $t('Nama', true), 'department_id' => $ref('Departemen', 'departments', 'name', false), 'position_id' => $ref('Jabatan', 'positions', 'name', false), 'position' => $t('Jabatan (teks lama)'),
+        'outlet_id' => $ref('Outlet tugas', '@outlets', 'name', false),
+        'join_date' => $d('Tgl masuk'), 'contract_type' => $s('Jenis kontrak', ['tetap' => 'Tetap', 'pkwt' => 'Kontrak (PKWT)', 'magang' => 'Magang', 'mitra' => 'Mitra'], false), 'contract_start' => $d('Kontrak mulai'), 'contract_end' => $d('Kontrak selesai'),
+        'shift_id' => $ref('Shift', 'shifts', 'name', false), 'ptkp_status' => $s('Status PTKP', ['TK0' => 'TK/0', 'TK1' => 'TK/1', 'TK2' => 'TK/2', 'TK3' => 'TK/3', 'K0' => 'K/0', 'K1' => 'K/1', 'K2' => 'K/2', 'K3' => 'K/3'], false), 'base_salary' => $m('Gaji pokok', true),
+        'user_id' => $ref('Akun login', '@users', 'name', false), 'status' => $s('Status', ['aktif' => 'Aktif', 'keluar' => 'Keluar'], false), 'exit_date' => $d('Tanggal keluar'), 'exit_reason' => $t('Alasan keluar'),
+    ]],
+    'employee_documents' => ['module' => 'HrPayroll', 'label' => 'Dokumen Kepegawaian', 'mode' => 'cloud', 'list' => ['employee_id', 'kind', 'notes'], 'fields' => [
+        'employee_id' => $ref('Karyawan', 'employees'), 'kind' => $s('Jenis', ['ktp' => 'KTP', 'ijazah' => 'Ijazah', 'kontrak' => 'Kontrak kerja', 'lain' => 'Lainnya']), 'file' => $f('Berkas'), 'notes' => $t('Keterangan'),
+    ]],
+    'shift_schedules' => ['module' => 'HrPayroll', 'label' => 'Jadwal Shift Harian', 'mode' => 'cloud', 'down' => true, 'list' => ['employee_id', 'work_date', 'shift_id'], 'fields' => [
+        'employee_id' => $ref('Karyawan', 'employees'), 'work_date' => $d('Tanggal', true), 'shift_id' => $ref('Shift', 'shifts'),
+    ]],
+    // Spec HR C28: STR/SIP per nakes dan izin per outlet.
+    'licenses' => ['module' => 'HrPayroll', 'label' => 'Perizinan & Kredensial', 'mode' => 'cloud', 'list' => ['kind', 'number', 'user_id', 'outlet_id', 'expires_on'], 'fields' => [
+        'kind' => $s('Jenis', ['str' => 'STR', 'sip' => 'SIP', 'izin_klinik' => 'Izin klinik', 'izin_apotek' => 'Izin apotek', 'lain' => 'Lainnya']), 'number' => $t('Nomor', true),
+        'user_id' => $ref('Nakes (akun)', '@users', 'name', false), 'outlet_id' => $ref('Outlet', '@outlets', 'name', false),
+        'issued_on' => $d('Tanggal terbit'), 'expires_on' => $d('Tanggal habis', true), 'file' => $f('Berkas'),
     ]],
     'doctor_schedules' => ['module' => 'HrPayroll', 'label' => 'Jadwal Praktik Dokter & Kuota', 'mode' => 'cloud', 'down' => true, 'list' => ['outlet_id', 'doctor_id', 'poli', 'weekday', 'start_time', 'quota_online', 'quota_walkin'], 'fields' => [
         'outlet_id' => $ref('Outlet', '@outlets'), 'doctor_id' => $ref('Dokter (akun)', '@users') + ['where' => ['role' => 'doctor']], 'doctor_name' => $t('Nama tampilan dokter (otomatis dari akun bila kosong)', false), 'poli' => $s('Poli', ['umum' => 'Poli Umum', 'gigi' => 'Poli Gigi', 'kia' => 'KIA', 'kecantikan' => 'Poli Kecantikan', 'igd' => 'IGD']), 'weekday' => $s('Hari', ['1' => 'Senin', '2' => 'Selasa', '3' => 'Rabu', '4' => 'Kamis', '5' => 'Jumat', '6' => 'Sabtu', '7' => 'Minggu']),
         'start_time' => $t('Mulai (HH:MM)', true), 'end_time' => $t('Selesai (HH:MM)', true), 'quota_online' => $n('Kuota booking online', true), 'quota_walkin' => $n('Kuota datang langsung'),
     ]],
-    'shifts' => ['module' => 'HrPayroll', 'label' => 'Shift Kerja', 'mode' => 'cloud', 'list' => ['name', 'start_time', 'end_time'], 'fields' => ['name' => $t('Nama', true), 'start_time' => $t('Mulai (HH:MM)', true), 'end_time' => $t('Selesai (HH:MM)', true)]],
+    'shifts' => ['module' => 'HrPayroll', 'label' => 'Shift Kerja', 'mode' => 'cloud', 'down' => true, 'list' => ['name', 'start_time', 'end_time'], 'fields' => ['name' => $t('Nama', true), 'start_time' => $t('Mulai (HH:MM)', true), 'end_time' => $t('Selesai (HH:MM)', true)]],
     'leaves' => ['module' => 'HrPayroll', 'label' => 'Cuti & Izin', 'mode' => 'cloud', 'list' => ['employee_id', 'type', 'start_date', 'end_date', 'status'], 'fields' => [
         'employee_id' => $ref('Karyawan', 'employees'), 'type' => $s('Jenis', ['cuti' => 'Cuti', 'sakit' => 'Sakit', 'izin' => 'Izin']), 'start_date' => $d('Mulai', true), 'end_date' => $d('Selesai', true),
-        'status' => $s('Status', ['diajukan' => 'Diajukan', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak']), 'notes' => $x('Catatan'),
+        'status' => $s('Status', ['diajukan' => 'Menunggu atasan', 'menunggu_hr' => 'Menunggu SDM', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak']), 'notes' => $x('Catatan'), 'attachment' => $f('Lampiran (surat sakit)'),
     ]],
-    'payroll_components' => ['module' => 'HrPayroll', 'label' => 'Komponen Gaji', 'mode' => 'cloud', 'list' => ['name', 'kind', 'calc', 'value'], 'fields' => [
+    'payroll_components' => ['module' => 'HrPayroll', 'label' => 'Komponen Gaji', 'mode' => 'cloud', 'perm' => 'hr.salary.view', 'list' => ['name', 'kind', 'calc', 'value'], 'fields' => [
         'name' => $t('Nama komponen', true), 'kind' => $s('Jenis', ['earning' => 'Pendapatan', 'deduction' => 'Potongan']),
-        'calc' => $s('Cara hitung', ['fixed' => 'Nominal tetap', 'percent_base' => 'Persen dari gaji pokok', 'per_day' => 'Per hari hadir', 'overtime_hour' => 'Per jam lembur', 'late_minute' => 'Per menit terlambat', 'pph21' => 'PPh 21 (perkiraan)']), 'value' => $m('Nilai (abaikan untuk PPh 21)'),
+        'calc' => $s('Cara hitung', ['fixed' => 'Nominal tetap', 'percent_base' => 'Persen dari gaji pokok', 'per_day' => 'Per hari hadir', 'overtime_hour' => 'Per jam lembur', 'late_minute' => 'Per menit terlambat', 'pph21' => 'PPh 21 (TER)']), 'value' => $m('Nilai (abaikan untuk PPh 21)'),
     ]],
-    'payslips' => ['module' => 'HrPayroll', 'label' => 'Slip Gaji', 'mode' => 'cloud', 'readonly' => true, 'list' => ['period', 'employee_id', 'gross', 'deductions', 'net'], 'fields' => [
+    'payslips' => ['module' => 'HrPayroll', 'label' => 'Slip Gaji', 'mode' => 'cloud', 'readonly' => true, 'perm' => 'hr.salary.view', 'list' => ['period', 'employee_id', 'gross', 'deductions', 'net', 'status'], 'fields' => [
         'period' => $t('Periode', true), 'employee_id' => $ref('Karyawan', 'employees'), 'gross' => $m('Bruto'), 'deductions' => $m('Potongan'), 'net' => $m('Netto'), 'detail' => $x('Rincian'),
+        'pph21' => $m('PPh 21'), 'bpjs' => $m('BPJS pegawai'), 'bpjs_company' => $m('BPJS perusahaan'), 'fee_total' => $m('Fee nakes'),
+        'status' => $s('Status', ['draf' => 'Draf', 'menunggu' => 'Menunggu persetujuan', 'disetujui' => 'Disetujui', 'dibayar' => 'Dibayar'], false),
+        'submitted_by' => $t('Diajukan oleh'), 'approved_by' => $t('Disetujui oleh'), 'reject_reason' => $t('Alasan ditolak'), 'paid_at' => $d('Tanggal bayar'), 'bank_account_id' => $t('Rekening bank'),
     ]],
     'campaigns' => ['module' => 'Marketing', 'label' => 'Kampanye', 'mode' => 'cloud', 'list' => ['name', 'channel', 'start_date', 'budget', 'status'], 'fields' => [
         'name' => $t('Nama', true), 'channel' => $t('Kanal'), 'start_date' => $d('Mulai'), 'end_date' => $d('Selesai'), 'budget' => $m('Anggaran'), 'status' => $s('Status', $status),
@@ -206,7 +228,7 @@ return [
     ]],
     'doctor_fees' => ['module' => 'DoctorFees', 'label' => 'Fee Dokter (otomatis dari tindakan)', 'mode' => 'both', 'up' => true, 'readonly' => true, 'list' => ['doctor_name', 'invoice_number', 'item_description', 'amount', 'status'], 'fields' => [
         'doctor_id' => $t('ID dokter'), 'doctor_name' => $t('Dokter'), 'invoice_number' => $t('No. tagihan'), 'item_description' => $t('Tindakan'), 'amount' => $m('Fee'),
-        'status' => $s('Status', ['unpaid' => 'Belum dibayar', 'paid' => 'Sudah dibayar']),
+        'status' => $s('Status', ['unpaid' => 'Belum dibayar', 'paid' => 'Sudah dibayar', 'batal' => 'Batal']), 'payslip_id' => $t('Slip gaji'),
     ]],
     'stock_returns' => ['module' => 'Inventory', 'label' => 'Retur ke Gudang Pusat', 'mode' => 'both', 'up' => true, 'readonly' => true, 'list' => ['item_id', 'batch_no', 'qty', 'reason', 'status'], 'fields' => [
         'item_id' => $ref('Barang', 'items'), 'batch_no' => $t('Batch'), 'qty' => $n('Jumlah'), 'reason' => $t('Alasan'), 'status' => $s('Status', ['returned' => 'Dikirim ke pusat', 'received_by_central' => 'Diterima pusat']),

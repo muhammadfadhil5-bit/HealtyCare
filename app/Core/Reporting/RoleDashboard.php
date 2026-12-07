@@ -40,8 +40,29 @@ class RoleDashboard
                     DB::table('visits')->where('outlet_id', $o->id)->whereDate('visit_date', today())->count(),
                     'kunjungan hari ini · '.DB::table('visits')->where('outlet_id', $o->id)->where('visit_date', '>=', now()->startOfMonth()->toDateString())->count().' bulan ini', self::url('bi.index')])->all()
             ),
+            // Spec HR §6: Dashboard SDM.
+            'hr' => self::hr(),
             default => [],
         };
+    }
+
+    private static function hr(): array
+    {
+        \App\Core\Hr\HrService::sendLicenseReminders();
+        $period = now()->format('Y-m');
+        $slips = DB::table('e_payslips')->where('period', $period)->get();
+        $payroll = $slips->isEmpty() ? 'Belum dihitung' : collect(['draf' => 'Draf', 'menunggu' => 'Menunggu', 'disetujui' => 'Disetujui', 'dibayar' => 'Dibayar'])
+            ->map(fn ($l, $k) => ($n = $slips->filter(fn ($s) => ($s->status ?: 'draf') === $k)->count()) ? "$l $n" : null)->filter()->implode(' · ');
+        $licenses = \App\Core\Hr\HrService::expiringLicenses(90);
+        $expired = $licenses->filter(fn ($l) => (string) $l->expires_on < today()->toDateString())->count();
+
+        return [
+            ['Cuti & lembur menunggu SDM', DB::table('e_leaves')->where('status', 'menunggu_hr')->count() + DB::table('overtimes')->where('status', 'menunggu_hr')->count(), 'Sudah disetujui atasan, menunggu keputusan SDM.', self::url('payroll.leaves')],
+            ['STR/SIP & izin habis ≤ 90 hari', $licenses->count(), $expired ? "$expired sudah habis: ".$licenses->filter(fn ($l) => (string) $l->expires_on < today()->toDateString())->map(fn ($l) => strtoupper((string) $l->kind).' '.$l->number)->implode(', ') : $licenses->map(fn ($l) => strtoupper((string) $l->kind).' '.$l->number.' ('.$l->expires_on.')')->take(3)->implode(', '), self::url('entity.index', ['entity' => 'licenses']), $expired > 0],
+            ['Kontrak habis ≤ 30 hari', DB::table('e_employees')->whereNotNull('contract_end')->whereBetween('contract_end', [today()->toDateString(), today()->addDays(30)->toDateString()])->count(), 'Perlu diperpanjang atau diakhiri.', self::url('payroll.contracts')],
+            ['Payroll '.$period, $slips->count(), $payroll, self::url('payroll.index')],
+            ['Belum absen hari ini', \App\Modules\HrPayroll\Http\PayrollController::absentToday()->count(), 'Pegawai aktif dengan akun yang belum absen masuk.', self::url('payroll.attendance')],
+        ];
     }
 
     private static function lowStock(): int

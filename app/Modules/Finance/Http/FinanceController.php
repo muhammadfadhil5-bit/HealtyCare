@@ -247,7 +247,7 @@ class FinanceController extends Controller
     // ---- Fee ----
     public function fees()
     {
-        $rows = DB::table('e_doctor_fees')->where('status', 'unpaid')->groupBy('doctor_id', 'doctor_name')->selectRaw('doctor_id, doctor_name, count(*) n, sum(amount) total')->get();
+        $rows = DB::table('e_doctor_fees')->where('status', 'unpaid')->whereNull('payslip_id')->groupBy('doctor_id', 'doctor_name')->selectRaw('doctor_id, doctor_name, count(*) n, sum(amount) total')->get();
         $paid = DB::table('e_doctor_fees')->where('status', 'paid')->orderByDesc('updated_at')->limit(30)->get();
 
         return view('finance::fees', ['rows' => $rows, 'paid' => $paid, 'pending' => DB::table('finance_approvals')->where('type', 'fee')->where('status', 'pending')->pluck('ref_id')->flip()]);

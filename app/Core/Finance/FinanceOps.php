@@ -272,7 +272,7 @@ class FinanceOps
     // ---- Fee (FN11) ----
     public static function payFees(string $doctorId, User $by): string
     {
-        $fees = Entity::for('doctor_fees')->newQuery()->where('doctor_id', $doctorId)->where('status', 'unpaid')->get();
+        $fees = Entity::for('doctor_fees')->newQuery()->where('doctor_id', $doctorId)->where('status', 'unpaid')->whereNull('payslip_id')->get();
         abort_if($fees->isEmpty(), 409, 'Tidak ada fee yang belum dibayar.');
         $total = round($fees->sum('amount'), 2);
         if ($total > (float) config('erp.finance.fee_limit', 10000000)) {

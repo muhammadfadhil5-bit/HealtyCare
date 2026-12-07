@@ -43,11 +43,12 @@ class ManagementRolesSpecTest extends TestCase
             'warehouse' => ['Dashboard Gudang Pusat', 'Gudang Pusat'],
             'ga' => ['Dashboard General Affairs', 'Umum & Aset'],
             'operations' => ['Dashboard Operasional', 'Organisasi & Outlet', 'Tarif', 'Laporan & BI'],
+            'hr' => ['Dashboard SDM', 'SDM & Penggajian', 'Pengguna', 'Audit Trail'],
         ];
         foreach ($expect as $role => $labels) {
             $this->actingAs($this->user($role));
             $menu = array_column(app(\App\Core\Outlet\MenuBuilder::class)->build($this->user($role)), 'label');
-            $this->assertSame($labels, $menu, $role);
+            $this->assertSame([...$labels, 'Data Saya'], $menu, $role); // Spec HR §6: Data Saya untuk semua role
             $this->get('/dashboard')->assertOk()->assertSee($labels[0])->assertSee('data-role-dashboard', false)->assertDontSee('Keuangan & Akuntansi');
         }
     }

@@ -12,7 +12,7 @@ class GpsMethod implements AttendanceMethod
         $d = $request->validate(['latitude' => 'required|numeric|between:-90,90', 'longitude' => 'required|numeric|between:-180,180']);
 
         if ($outlet) {
-            abort_if($outlet->latitude === null || $outlet->longitude === null, 422, 'Koordinat outlet belum diatur oleh manajemen.');
+            abort_if($outlet->latitude === null || $outlet->longitude === null, 422, 'Koordinat outlet belum diatur oleh SDM.');
             $dist = self::distanceMeters((float) $d['latitude'], (float) $d['longitude'], (float) $outlet->latitude, (float) $outlet->longitude);
             abort_if($dist > $outlet->geofence_m, 422, 'Di luar area kerja ('.round($dist).' m dari outlet, batas '.$outlet->geofence_m.' m).');
         }

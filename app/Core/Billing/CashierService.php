@@ -302,6 +302,10 @@ class CashierService
                 $p->update(['status' => 'voided']);
             }
             BillingService::recalc($invoice);
+            // Spec HR K8: pembayaran di-void sehingga tagihan tidak lunas lagi → fee ikut batal/dikoreksi.
+            if ($req->type === 'void' && $invoice->fresh()->status !== 'paid') {
+                DoctorFeeService::cancelForInvoice($invoice);
+            }
         });
     }
 

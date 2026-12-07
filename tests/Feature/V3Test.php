@@ -142,6 +142,9 @@ class V3Test extends LocalTestCase
         Entity::for('payroll_components')->newQuery()->create(['name' => 'Telat', 'kind' => 'deduction', 'calc' => 'late_minute', 'value' => 1000, 'is_active' => true]);
         Entity::for('payroll_components')->newQuery()->create(['name' => 'PPh 21', 'kind' => 'deduction', 'calc' => 'pph21', 'value' => 0, 'is_active' => true]);
 
+        // Spec HR PT-5: lembur otomatis baru dibayar setelah disetujui atasan lalu SDM.
+        $this->assertSame(1, \App\Core\Hr\HrService::detectOvertime('2026-11'));
+        \Illuminate\Support\Facades\DB::table('overtimes')->update(['status' => 'disetujui']);
         $this->assertSame(1, PayrollService::run('2026-11'));
         $s = Entity::for('payslips')->newQuery()->where('employee_id', $emp->id)->firstOrFail();
         $this->assertEquals(10100000, $s->gross);                 // 10.000.000 + 2 jam x 50.000

@@ -22,7 +22,12 @@ class EntityController extends Controller
         abort_unless(in_array($spec['mode'], ['both', config('erp.mode')], true), 404);
         $perm = config("erp.module_catalog.{$spec['module']}.permission");
         abort_if($perm && ! auth()->user()->can($perm), 403);
+        abort_if(isset($spec['perm']) && ! auth()->user()->can($spec['perm']), 403); // Spec HR §7: data gaji
         abort_if($write && ($spec['readonly'] ?? false), 404);
+        // Spec HR §11: menulis data SDM butuh permission sesuai jenis data.
+        $hrManage = ['licenses' => 'hr.licenses.manage', 'doctor_fee_rules' => 'hr.fee.schemes.manage', 'payroll_components' => 'hr.rules.manage'][$entity]
+            ?? ($spec['module'] === 'HrPayroll' ? 'hr.employees.manage' : null);
+        abort_if($write && $hrManage && ! auth()->user()->can($hrManage), 403);
         // Spec Role Manajemen 5: menulis data modul butuh permission .manage (melihat cukup .view).
         $manage = ['MasterData' => 'masterdata.manage', 'Procurement' => 'procurement.manage', 'CentralWarehouse' => 'warehouse.manage', 'GeneralAffair' => 'ga.manage'][$spec['module']] ?? null;
         abort_if($write && $manage && ! auth()->user()->can($manage), 403);
@@ -77,13 +82,29 @@ class EntityController extends Controller
         $data = $this->clean($request, $entity, $spec);
         $data['outlet_id'] ??= config('erp.mode') === 'local' ? CurrentOutlet::id() : null;
         $data['is_active'] = true;
+        $this->hrGuards($entity, $data);
         $row = Entity::for($entity)->newQuery()->create($data);
+        if ($entity === 'employees') {
+            \App\Core\Hr\HrService::processExits();
+        }
         $msg = $entity === 'purchase_orders' ? $this->poApproval($row) : null;
 
         return redirect()->route('entity.index', $entity)->with('status', $msg ?? 'Tersimpan.');
     }
 
     /** Spec Role Manajemen 8 / skenario 3: PO di atas batas yang akan dikirim ke pemasok menunggu persetujuan Owner dulu. */
+    /** Spec HR PT-9: nakes tanpa SIP aktif tidak bisa dijadwalkan praktik. */
+    private function hrGuards(string $entity, array $data): void
+    {
+        if ($entity === 'doctor_schedules' && ! empty($data['doctor_id']) && config('erp.mode') === 'cloud') {
+            $ok = DB::table('e_licenses')->where('user_id', (string) $data['doctor_id'])->where('kind', 'sip')->where('is_active', true)
+                ->where('expires_on', '>=', today()->toDateString())->exists();
+            if (! $ok) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['doctor_id' => 'Dokter belum memiliki SIP aktif. SDM perlu mengisi SIP di Perizinan.']);
+            }
+        }
+    }
+
     private function poApproval($po): ?string
     {
         $limit = (float) config('erp.procurement.po_approval_limit');
@@ -114,12 +135,16 @@ class EntityController extends Controller
         $row = Entity::for($entity)->newQuery()->findOrFail($id);
         DB::transaction(function () use ($row, $request, $entity, $spec) {
             $data = $this->clean($request, $entity, $spec, true);
+            $this->hrGuards($entity, $data + $row->getAttributes());
             if ($entity === 'purchase_orders' && $row->status === 'pending_approval' && ($data['status'] ?? null) === 'ordered') {
                 $data['status'] = 'pending_approval'; // belum disetujui: tidak bisa dikirim ke pemasok
             }
             $row->update($data);
             if ($entity === 'purchase_orders') {
                 session()->flash('po_msg', $this->poApproval($row->fresh()));
+            }
+            if ($entity === 'employees') {
+                \App\Core\Hr\HrService::processExits(); // Spec HR keputusan 9: akun pegawai keluar otomatis nonaktif
             }
             if ($entity === 'doctor_schedules' && config('erp.mode') === 'cloud') {
                 app(\App\Core\Booking\BookingScheduleService::class)->cancelUnconverted((string) $row->id);
@@ -136,6 +161,9 @@ class EntityController extends Controller
         $row = Entity::for($entity)->newQuery()->findOrFail($id);
         DB::transaction(function () use ($row, $entity) {
             $row->update(['is_active' => ! $row->is_active]);
+            if ($entity === 'employees') {
+                \App\Core\Hr\HrService::processExits(); // Spec HR keputusan 9: akun pegawai keluar otomatis nonaktif
+            }
             if ($entity === 'doctor_schedules' && config('erp.mode') === 'cloud') {
                 app(\App\Core\Booking\BookingScheduleService::class)->cancelUnconverted((string) $row->id, 'Jadwal praktik ditiadakan');
             }

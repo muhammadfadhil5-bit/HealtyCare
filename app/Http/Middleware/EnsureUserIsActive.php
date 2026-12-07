@@ -11,6 +11,13 @@ class EnsureUserIsActive
 {
     public function handle(Request $request, Closure $next)
     {
+        if (Auth::check() && Auth::user()->is_active !== false && \App\Core\Hr\HrService::hasExited(Auth::user())) {
+            \App\Core\Hr\HrService::processExits();
+            Auth::logout();
+            $request->session()->invalidate();
+
+            return redirect()->route('login')->withErrors(['email' => 'Akun Anda sudah tidak aktif.']);
+        }
         if (Auth::check() && Auth::user()->is_active === false) {
             Auth::logout();
             $request->session()->invalidate();

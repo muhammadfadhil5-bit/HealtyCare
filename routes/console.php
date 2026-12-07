@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
 // Server lokal: dorong antrian sinkronisasi tiap menit (aman saat offline)
@@ -17,3 +18,9 @@ if (config('erp.mode') === 'cloud') {
 
 Schedule::command('erp:backup')->dailyAt('01:15');
 Schedule::command('erp:expire-bookings')->everyMinute()->withoutOverlapping();
+
+// Spec HR: akun pegawai keluar dinonaktifkan saat tanggal keluar tiba; pengingat STR/SIP/izin 90/60/30 hari.
+Artisan::command('hr:daily', function () {
+    $this->info(\App\Core\Hr\HrService::processExits().' akun dinonaktifkan · '.\App\Core\Hr\HrService::sendLicenseReminders().' pengingat izin.');
+})->purpose('Proses harian SDM');
+Schedule::command('hr:daily')->dailyAt('00:10');
