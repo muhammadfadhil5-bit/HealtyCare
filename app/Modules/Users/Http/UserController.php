@@ -89,7 +89,7 @@ class UserController extends Controller
         $management = in_array($role, User::MANAGEMENT_ROLES, true);
         $allowed = $management
             ? $actor->can('users.activate')
-            : ($this->isOutletAdmin($actor) ? $user->outlet_id === $actor->outlet_id && $role !== 'outlet_admin' : $actor->role === 'owner');
+            : ($this->isOutletAdmin($actor) ? $user->outlet_id === $actor->outlet_id && $role !== 'outlet_admin' : in_array($actor->role, ['owner', 'it'], true));
         abort_unless($allowed, 403, $management ? 'Akun manajemen diaktifkan oleh IT.' : 'Akun staf diaktifkan oleh Admin Outlet di outletnya.');
         $user->forceFill(['role' => $role, 'pending_role' => null, 'pending_activation' => false, 'is_active' => true])->save();
         $this->recordAudit($actor, $user->outlet_id, 'users', (string) $user->id, 'activated', ['role' => $role]);

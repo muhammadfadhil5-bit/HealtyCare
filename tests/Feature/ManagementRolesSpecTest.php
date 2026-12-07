@@ -129,8 +129,16 @@ class ManagementRolesSpecTest extends TestCase
         $nurse = User::where('email', 'perawat.a@demo.test')->firstOrFail();
         $this->assertSame('OUTLET', $nurse->account_type);
         $this->actingAs($adminB)->post(route('users.activate', $nurse))->assertForbidden();
-        $this->actingAs($this->user('it'))->post(route('users.activate', $nurse))->assertForbidden();
         $this->actingAs($adminA)->post(route('users.activate', $nurse))->assertSessionHasNoErrors();
+        $this->assertTrue($nurse->fresh()->is_active);
+    }
+
+    public function test_6b_it_can_activate_outlet_staff(): void
+    {
+        $a = $this->outlet('KA');
+        $this->actingAs($this->user('hr'))->post('/users', ['name' => 'Perawat A', 'email' => 'perawat.a@demo.test', 'password' => 'rahasia123', 'role' => 'nurse', 'outlet_id' => $a->id])->assertSessionHasNoErrors();
+        $nurse = User::where('email', 'perawat.a@demo.test')->firstOrFail();
+        $this->actingAs($this->user('it'))->post(route('users.activate', $nurse))->assertSessionHasNoErrors();
         $this->assertTrue($nurse->fresh()->is_active);
     }
 
