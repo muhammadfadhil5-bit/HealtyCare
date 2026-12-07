@@ -1,5 +1,5 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<?mso-application progid="Excel.Sheet"?>
+{!! "<"."?xml version=\"1.0\" encoding=\"UTF-8\"?".">" !!}
+{!! "<"."?mso-application progid=\"Excel.Sheet\"?".">" !!}
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
 <Worksheet ss:Name="PPN apotek"><Table>
 <Row><Cell><Data ss:Type="String">Bulan</Data></Cell><Cell><Data ss:Type="String">Penjualan apotek (DPP)</Data></Cell></Row>
