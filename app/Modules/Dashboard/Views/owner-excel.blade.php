@@ -1,8 +1,8 @@
-{!! '<?xml version="1.0" encoding="UTF-8"?>' !!}
-{!! '<?mso-application progid="Excel.Sheet"?>' !!}
+{!! '<'.'?xml version="1.0" encoding="UTF-8"?'.'>' !!}
+{!! '<'.'?mso-application progid="Excel.Sheet"?'.'>' !!}
 {{-- Excel 2003 XML (SpreadsheetML): dua sheet, dibuka langsung oleh Excel/LibreOffice. Isi mengikuti hak akses role. --}}
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-<Styles><Style ss:ID="h"><Font ss:Bold="1"/></Style><Style ss:ID="rp"><NumberFormat ss:Format="#,##0"/></Style></Styles>
+{!! '<Styles><'.'Style ss:ID="h"><Font ss:Bold="1"/></'.'Style><'.'Style ss:ID="rp"><NumberFormat ss:Format="#,##0"/></'.'Style></Styles>' !!}
 <Worksheet ss:Name="Ringkasan"><Table>
 <Row><Cell ss:StyleID="h"><Data ss:Type="String">Dashboard Owner</Data></Cell></Row>
 <Row><Cell><Data ss:Type="String">Periode</Data></Cell><Cell><Data ss:Type="String">{{ $from->format('d/m/Y') }} – {{ $to->format('d/m/Y') }}</Data></Cell></Row>
