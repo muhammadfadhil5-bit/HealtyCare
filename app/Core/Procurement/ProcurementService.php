@@ -189,6 +189,7 @@ class ProcurementService
     public static function receive($po, array $input, ?string $invoiceNo, User $by): void
     {
         abort_unless($po->status === 'ordered', 409, 'PO tidak dalam status Dipesan.');
+        \App\Core\Inventory\WarehouseService::assertNotFrozen(); // Spec Gudang Pusat §4.1
         $lines = Entity::for('po_items')->newQuery()->where('po_id', $po->id)->get();
         $bad = $lines->filter(function ($l) use ($input) {
             $in = $input[$l->id] ?? [];
@@ -253,7 +254,8 @@ class ProcurementService
 
     public static function requestReturn(array $d, User $by): string
     {
-        $batch = collect(StockService::batches(null, $d['item_id']))->firstWhere('batch_no', $d['batch_no']);
+        $loc = $d['location'] ?? null; // Spec Gudang Pusat §14: retur supplier boleh berasal dari karantina
+        $batch = collect(StockService::batches(null, $d['item_id'], $loc))->firstWhere('batch_no', $d['batch_no']);
         if (! $batch || (float) $batch['qty'] < (float) $d['qty']) {
             throw ValidationException::withMessages(['qty' => "Jumlah retur melebihi stok batch {$d['batch_no']}."]);
         }
@@ -264,7 +266,7 @@ class ProcurementService
         $id = (string) Str::uuid();
         DB::table('supplier_returns')->insert(['id' => $id, 'number' => self::nextNumber('RTS', 'supplier_returns', 'number'), 'item_id' => $d['item_id'], 'batch_no' => $d['batch_no'],
             'qty' => $d['qty'], 'unit_price' => $price, 'reason' => $d['reason'], 'supplier_id' => $po?->supplier_id, 'po_id' => $po?->id, 'status' => 'diajukan',
-            'requested_by' => $by->id, 'created_at' => now(), 'updated_at' => now()]);
+            'requested_by' => $by->id, 'created_at' => now(), 'updated_at' => now()] + (\Illuminate\Support\Facades\Schema::hasColumn('supplier_returns', 'location') ? ['location' => $loc] : []));
 
         return $id;
     }
@@ -277,7 +279,7 @@ class ProcurementService
         DB::transaction(function () use ($r, $next, $by) {
             $extra = [];
             if ($next === 'dikirim') {
-                StockService::issue(null, $r->item_id, (float) $r->qty, 'return_supplier', 'supplier_return', $r->number, $r->reason, $r->batch_no);
+                StockService::issue(null, $r->item_id, (float) $r->qty, 'return_supplier', 'supplier_return', $r->number, $r->reason, $r->batch_no, $r->location ?? null);
             }
             if ($next === 'dikonfirmasi') {
                 $value = round((float) $r->qty * (float) $r->unit_price, 2);

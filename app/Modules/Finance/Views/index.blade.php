@@ -28,6 +28,10 @@
         $cards[] = ['Gaji', \Illuminate\Support\Facades\DB::table('e_payslips')->where('status', 'menunggu')->count().' slip menunggu persetujuan · '.\Illuminate\Support\Facades\DB::table('e_payslips')->where('status', 'disetujui')->count().' siap dibayar', 'payroll.finance'];
         $cards[] = ['Aturan PPh 21 & BPJS', \Illuminate\Support\Facades\DB::table('hr_rules')->where('status', 'pending')->count().' usulan SDM menunggu', 'payroll.rules'];
     }
+    // Spec Gudang Pusat: Finance menyetujui selisih opname pusat dan penyesuaian stok.
+    if (auth()->user()->can('warehouse.adjust.approve') && \Illuminate\Support\Facades\Route::has('warehouse.adjustments')) {
+        $cards[] = ['Penyesuaian & opname gudang', \Illuminate\Support\Facades\DB::table('stock_adjustments')->where('status', 'pending')->count().' penyesuaian · '.\Illuminate\Support\Facades\DB::table('warehouse_opnames')->where('status', 'pending')->count().' opname menunggu', 'warehouse.adjustments'];
+    }
     foreach (\App\Core\Entities\EntityRegistry::forModule('Finance') as $k => $e) {
         if (! ($e['hidden'] ?? false) && in_array($e['mode'] ?? 'both', ['both', config('erp.mode')], true)) {
             $cards[] = [$e['label'], \Illuminate\Support\Facades\DB::table('e_'.$k)->count().' data · '.count($e['fields']).' kolom', ['entity.index', $k]];

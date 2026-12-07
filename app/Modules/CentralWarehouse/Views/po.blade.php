@@ -3,6 +3,7 @@
 @section('content')
 <x-page-header :title="'Terima PO '.$po->po_no" :subtitle="$supplier.' · '.$po->order_date.' · Jumlah dan harga harus sama dengan PO; kalau berbeda, penerimaan ditolak.'" />
 <div class="mb-4"><a href="{{ route('warehouse.index') }}" class="btn btn-ghost btn-sm -ml-2">← Kembali ke Gudang Pusat</a></div>
+@if($frozen ?? null)<div class="alert alert-error mb-4 font-semibold">Gudang sedang opname — transaksi stok ditunda sampai opname selesai.</div>@endif
 @if($errors->any())<div class="alert alert-error mb-4">@foreach($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
 <form method="POST" action="{{ route('warehouse.po.receive', $po->id) }}" class="max-w-5xl rounded-xl bg-base-100 p-4 text-sm shadow">@csrf
     <div class="mb-1 grid grid-cols-12 gap-2 text-xs text-base-content/65"><span class="col-span-4">Barang (dipesan @ harga)</span><span class="col-span-2">Diterima</span><span class="col-span-2">Harga faktur</span><span class="col-span-2">Batch</span><span class="col-span-2">Kedaluwarsa</span></div>

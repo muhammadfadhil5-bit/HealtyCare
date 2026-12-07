@@ -47,7 +47,8 @@ class User extends Authenticatable
     public const SALARY_PERMISSIONS = ['hr.salary.view', 'hr.payroll.run', 'hr.payroll.approve', 'hr.payroll.pay', 'hr.rules.manage', 'hr.rules.approve'];
 
     /** Spec Purchasing K9: IT hanya melihat Purchasing; tidak membuat, mengubah, atau menyetujui. */
-    public const IT_READ_ONLY = ['procurement.manage', 'procurement.approve.finance', 'procurement.approve.owner', 'procurement.request', 'supplier.manage', 'supply.minmax.manage', 'supplier.return.request'];
+    public const IT_READ_ONLY = ['procurement.manage', 'procurement.approve.finance', 'procurement.approve.owner', 'procurement.request', 'supplier.manage', 'supply.minmax.manage', 'supplier.return.request',
+        'warehouse.manage', 'warehouse.opname', 'warehouse.opname.approve', 'warehouse.adjust.approve', 'warehouse.disposal.approve', 'warehouse.transfer.approve'];
 
     public function hasPermission(string $permission): bool
     {

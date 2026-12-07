@@ -105,9 +105,10 @@ class DepotService
                 if ($fisik > 0) {
                     StockService::receive($outletId, $d->item_id, $fisik, $d->batch_no, $d->expiry, 'distribution_in', 'distribution', $d->dist_no);
                 }
+                \App\Core\Inventory\WarehouseService::onDistributionReceived($d);
                 \App\Models\GoodsReceipt::create(['outlet_id' => $outletId, 'request_id' => $r?->id, 'dist_id' => $d->id, 'dist_no' => $d->dist_no, 'item_id' => $d->item_id,
                     'batch_no' => $d->batch_no, 'expiry' => $d->expiry, 'shipped' => $d->qty, 'received' => $fisik, 'note' => $diff ? trim($rows[$d->id]['note']) : null, 'received_by' => $by->id]);
-                $d->update(['status' => 'received', 'notes' => trim(($d->notes ? $d->notes.' · ' : '').($diff ? "Diterima {$fisik} dari {$d->qty}: ".trim($rows[$d->id]['note']) : 'Diterima sesuai'))]);
+                $d->update(['status' => $diff ? 'received_diff' : 'received', 'received_qty' => $fisik, 'damaged_qty' => 0, 'diff_note' => $diff ? trim($rows[$d->id]['note']) : null, 'notes' => trim(($d->notes ? $d->notes.' · ' : '').($diff ? "Diterima {$fisik} dari {$d->qty}: ".trim($rows[$d->id]['note']) : 'Diterima sesuai'))]);
             }
             $r?->update(['status' => $anyDiff ? 'received_diff' : 'received', 'received_by' => $by->id, 'received_at' => now()]);
         });

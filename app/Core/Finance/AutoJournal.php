@@ -19,7 +19,7 @@ class AutoJournal
         '2101' => ['Utang Usaha', 'liability'], '2102' => ['Utang PPh 21', 'liability'], '2103' => ['Utang BPJS', 'liability'], '2201' => ['Titipan Deposit Pasien', 'liability'], '3101' => ['Modal', 'equity'],
         '4101' => ['Pendapatan Layanan Klinik', 'revenue'], '4201' => ['Pendapatan Penjualan Apotek', 'revenue'], '4901' => ['Pendapatan Lain-lain', 'revenue'],
         '5100' => ['HPP Obat', 'expense'], '5200' => ['Beban Gaji', 'expense'], '5210' => ['Beban BPJS Perusahaan', 'expense'], '5300' => ['Beban Fee Dokter', 'expense'], '5800' => ['Beban Penyusutan', 'expense'], '5900' => ['Beban Operasional Lainnya', 'expense'],
-        '5910' => ['Beban Selisih Kas', 'expense'], '5920' => ['Beban Piutang Tak Tertagih', 'expense'],
+        '5910' => ['Beban Selisih Kas', 'expense'], '5920' => ['Beban Piutang Tak Tertagih', 'expense'], '5940' => ['Beban Persediaan', 'expense'],
     ];
 
     private static ?array $coaCache = null;

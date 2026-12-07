@@ -113,7 +113,10 @@ class V3Test extends LocalTestCase
     {
         $item = Entity::for('items')->newQuery()->create(['code' => 'OBT1', 'name' => 'Obat Tes', 'category' => 'obat', 'unit' => 'tab', 'price_sell' => 1000, 'is_active' => true]);
         \App\Core\Inventory\StockService::receive($this->outlet->id, $item->id, 10, 'B1', '2030-01-01', 'distribution_in');
-        $this->asRole('owner')->post('/stock/opname', ['item_id' => $item->id, 'batch_no' => 'B1', 'actual_qty' => 7])->assertSessionHasNoErrors();
+        $this->asRole('pharmacist')->post('/stock/opname', ['item_id' => $item->id, 'batch_no' => 'B1', 'actual_qty' => 7])->assertSessionHasNoErrors();
+        $this->assertEquals(10, \App\Core\Inventory\StockService::balance($this->outlet->id, $item->id)); // K1: menunggu persetujuan
+        $o = Entity::for('stock_opnames')->newQuery()->firstOrFail();
+        $this->asRole('owner')->post("/stock/opname/{$o->id}/decide", ['decision' => 'approve'])->assertSessionHasNoErrors();
         $this->assertEquals(7, \App\Core\Inventory\StockService::balance($this->outlet->id, $item->id));
         $this->assertDatabaseHas('e_stock_opnames', ['item_id' => $item->id, 'system_qty' => 10, 'actual_qty' => 7, 'applied' => 1]);
     }

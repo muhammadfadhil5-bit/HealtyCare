@@ -83,7 +83,16 @@ return [
     'distributions' => ['module' => 'CentralWarehouse', 'label' => 'Distribusi dari Gudang Pusat', 'mode' => 'cloud', 'down' => true, 'up' => true, 'readonly' => true, 'list' => ['dist_no', 'outlet_id', 'item_id', 'qty', 'status'], 'fields' => [
         'dist_no' => $t('No. distribusi', true), 'outlet_id' => $ref('Outlet tujuan', '@outlets'), 'item_id' => $ref('Barang', 'items'),
         'qty' => $n('Jumlah', true), 'batch_no' => $t('No. batch', true), 'expiry' => $d('Kedaluwarsa', true),
-        'status' => $s('Status', ['sent' => 'Dikirim', 'received' => 'Diterima outlet', 'cancelled' => 'Batal']), 'notes' => $x('Catatan'),
+        // Spec Gudang Pusat K8: Disiapkan → Dalam perjalanan (kurir + resi) → Diterima / Diterima dengan selisih → Selisih selesai.
+        'status' => $s('Status', ['prepared' => 'Disiapkan', 'sent' => 'Dalam perjalanan', 'received' => 'Diterima outlet', 'received_diff' => 'Diterima dengan selisih', 'diff_resolved' => 'Selisih selesai', 'cancelled' => 'Batal']), 'notes' => $x('Catatan'),
+        'courier' => $t('Kurir / sopir'), 'tracking_no' => $t('No. resi'), 'shipped_at' => $d('Tanggal kirim'), 'received_qty' => $m('Jumlah diterima'), 'damaged_qty' => $m('Jumlah rusak'),
+        'diff_note' => $t('Catatan selisih'), 'request_id' => $t('Permintaan outlet'), 'transfer_no' => $t('No. mutasi transfer'), 'resolution' => $t('Penyelesaian selisih'),
+    ]],
+    // Spec Gudang Pusat §4.4: transfer antar outlet lewat pusat, satu nomor mutasi.
+    'stock_transfers' => ['module' => 'CentralWarehouse', 'label' => 'Transfer Antar Outlet', 'mode' => 'both', 'down' => true, 'up' => true, 'readonly' => true, 'hidden' => true, 'list' => ['transfer_no', 'outlet_id', 'to_outlet_id', 'item_id', 'qty', 'status'], 'fields' => [
+        'transfer_no' => $t('No. mutasi', true), 'outlet_id' => $ref('Outlet asal', '@outlets'), 'to_outlet_id' => $ref('Outlet tujuan', '@outlets'), 'item_id' => $ref('Barang', 'items'), 'qty' => $m('Jumlah', true),
+        'status' => $s('Status', ['requested' => 'Diajukan', 'approved' => 'Disetujui', 'to_central' => 'Dikirim ke pusat', 'at_central' => 'Diterima pusat', 'to_target' => 'Dikirim ke tujuan', 'done' => 'Diterima tujuan', 'rejected' => 'Ditolak']),
+        'batches' => $x('Batch dikirim (JSON)'), 'requested_by' => $t('Diajukan oleh'), 'approved_by' => $t('Disetujui oleh'), 'notes' => $x('Catatan'),
     ]],
 
     // ================= CLOUD: keuangan =================
@@ -176,9 +185,11 @@ return [
     // ================= LOKAL: inventori =================
     'stock_opnames' => ['module' => 'Inventory', 'label' => 'Stok Opname', 'mode' => 'local', 'up' => true, 'list' => ['date', 'item_id', 'system_qty', 'actual_qty'], 'fields' => [
         'date' => $d('Tanggal', true), 'item_id' => $ref('Barang', 'items'), 'batch_no' => $t('No. batch', true), 'system_qty' => $n('Stok sistem', true), 'actual_qty' => $n('Stok fisik', true), 'applied' => $b('Sudah diterapkan ke stok'), 'notes' => $x('Catatan'),
+        'status' => $s('Status', ['pending' => 'Menunggu persetujuan', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'], false), 'requested_by' => $t('Diajukan oleh'), 'approved_by' => $t('Disetujui oleh'),
     ]],
     'stock_requests' => ['module' => 'Inventory', 'label' => 'Permintaan ke Gudang Pusat', 'mode' => 'both', 'up' => true, 'down' => true, 'list' => ['item_id', 'qty', 'status'], 'fields' => [
-        'item_id' => $ref('Barang', 'items'), 'qty' => $n('Jumlah', true), 'status' => $s('Status', ['requested' => 'Diminta', 'fulfilled' => 'Dipenuhi', 'cancelled' => 'Batal']), 'notes' => $x('Catatan'),
+        'item_id' => $ref('Barang', 'items'), 'qty' => $n('Jumlah', true), 'status' => $s('Status', ['requested' => 'Diminta', 'partial' => 'Sebagian (sisa menunggu stok)', 'fulfilled' => 'Dipenuhi', 'rejected' => 'Ditolak', 'cancelled' => 'Batal']), 'notes' => $x('Catatan'),
+        'fulfilled_qty' => $m('Jumlah terkirim'), 'reject_reason' => $t('Alasan ditolak'),
     ]],
 
     // ================= LOKAL: rawat inap (hotel) =================
@@ -244,7 +255,7 @@ return [
         'status' => $s('Status', ['unpaid' => 'Belum dibayar', 'paid' => 'Sudah dibayar', 'batal' => 'Batal']), 'payslip_id' => $t('Slip gaji'),
     ]],
     'stock_returns' => ['module' => 'Inventory', 'label' => 'Retur ke Gudang Pusat', 'mode' => 'both', 'up' => true, 'readonly' => true, 'list' => ['item_id', 'batch_no', 'qty', 'reason', 'status'], 'fields' => [
-        'item_id' => $ref('Barang', 'items'), 'batch_no' => $t('Batch'), 'qty' => $n('Jumlah'), 'reason' => $t('Alasan'), 'status' => $s('Status', ['returned' => 'Dikirim ke pusat', 'received_by_central' => 'Diterima pusat']),
+        'item_id' => $ref('Barang', 'items'), 'batch_no' => $t('Batch'), 'qty' => $n('Jumlah'), 'reason' => $t('Alasan'), 'status' => $s('Status', ['returned' => 'Dikirim ke pusat', 'received_by_central' => 'Diterima pusat', 'quarantine' => 'Karantina', 'restocked' => 'Masuk stok', 'to_supplier' => 'Diajukan retur supplier', 'to_disposal' => 'Diajukan musnah']),
     ]],
     'attendance_logs' => ['module' => 'Attendance', 'label' => 'Absensi', 'mode' => 'both', 'up' => true, 'readonly' => true, 'list' => ['user_name', 'work_date', 'check_in', 'check_out', 'method'], 'fields' => [
         'user_id' => $t('ID user'), 'user_name' => $t('Nama'), 'work_date' => $d('Tanggal'), 'check_in' => $t('Masuk'), 'check_out' => $t('Pulang'), 'method' => $t('Metode'), 'latitude' => $m('Lat'), 'longitude' => $m('Lng'),

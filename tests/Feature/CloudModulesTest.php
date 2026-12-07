@@ -94,7 +94,7 @@ class CloudModulesTest extends TestCase
 
         $this->assertSame(60.0, StockService::balance(null, $item->id));
         $this->assertSame(2, Entity::for('distributions')->newQuery()->count());
-        $this->role('warehouse')->post('/warehouse/distribute', ['outlet_id' => $o->id, 'item_id' => $item->id, 'qty' => 9999])->assertStatus(422);
+        $this->role('warehouse')->post('/warehouse/distribute', ['outlet_id' => $o->id, 'item_id' => $item->id, 'qty' => 9999])->assertSessionHasErrors('stock');
 
         // outlet menarik master + hanya distribusi miliknya
         $res = $this->getJson('/api/sync/pull', ['X-Outlet-Key' => 'secret-key'])->assertOk();
@@ -118,7 +118,8 @@ class CloudModulesTest extends TestCase
         $this->assertDatabaseHas('e_stock_returns', ['id' => $rid, 'status' => 'returned']);
 
         $this->role('warehouse')->post("/warehouse/returns/{$rid}/accept")->assertRedirect();
-        $this->assertSame(14.0, StockService::balance(null, $item->id));
+        $this->assertSame(10.0, StockService::balance(null, $item->id)); // Spec Gudang Pusat: masuk Karantina dulu
+        $this->assertSame(4.0, StockService::balance(null, $item->id, 'quarantine'));
         $this->role('warehouse')->post("/warehouse/returns/{$rid}/accept")->assertStatus(409);
     }
 

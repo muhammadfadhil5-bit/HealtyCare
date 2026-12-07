@@ -18,10 +18,7 @@ class RoleDashboard
     {
         return match ($u->role) {
             'purchasing' => self::purchasing(),
-            'warehouse' => [
-                ['Stok di bawah minimum', self::lowStock(), 'Barang gudang pusat di bawah stok minimum.', self::url('warehouse.index')],
-                ['Distribusi belum dikirim', DB::table('pharmacy_requests')->where('status', 'requested')->count(), 'Permintaan outlet yang belum dikirim.', self::url('warehouse.index')],
-            ],
+            'warehouse' => self::warehouse(),
             'ga' => [
                 ['Permintaan pembelian non-medis', DB::table('purchase_requests')->where('requested_by', $u->id)->where('status', 'diajukan')->count(), 'PR Anda yang belum diproses Purchasing.', self::url('procurement.pr.mine')],
                 ['Pemeliharaan terbuka', DB::table('e_maintenance_requests')->where('status', '!=', 'selesai')->count(), 'Permintaan perawatan yang belum selesai.', self::url('entity.index', ['entity' => 'maintenance_requests'])],
@@ -62,6 +59,27 @@ class RoleDashboard
             ['PO lewat lead time', $late, 'Dipesan, belum diterima melewati lead time supplier.', self::url('procurement.po.index', ['status' => 'ordered'])],
             ['Retur belum dikonfirmasi', DB::table('supplier_returns')->where('status', '!=', 'dikonfirmasi')->count(), 'Retur ke supplier yang masih berjalan.', self::url('procurement.returns')],
             ['Kontrak habis ≤ 30 hari', DB::table('e_supplier_prices')->whereBetween('valid_to', [today()->toDateString(), today()->addDays(30)->toDateString()])->count(), 'Perpanjang kontrak harga supplier.', self::url('entity.index', ['entity' => 'supplier_prices'])],
+        ];
+    }
+
+    /** Spec Gudang Pusat §7. */
+    private static function warehouse(): array
+    {
+        $dist = DB::table('e_distributions');
+        $late = (clone $dist)->where('status', 'sent')->get()->filter(fn ($d) => \App\Core\Inventory\WarehouseService::isLate($d))->count();
+        $exp = \App\Core\Inventory\WarehouseService::expiring();
+        $red = collect($exp)->where('red', true)->count();
+        $op = \App\Core\Inventory\WarehouseService::activeOpname();
+
+        return [
+            ['Permintaan outlet menunggu', DB::table('e_stock_requests')->whereIn('status', ['requested', 'partial'])->count(), 'Termasuk sisa yang menunggu stok.', self::url('warehouse.requests')],
+            ['PO menunggu diterima', DB::table('e_purchase_orders')->where('status', 'ordered')->count(), 'PO berstatus Dipesan.', self::url('warehouse.receipts')],
+            ['Kiriman > 3 hari', $late, 'Dalam perjalanan, belum dikonfirmasi outlet.', self::url('warehouse.distributions'), $late > 0],
+            ['Selisih belum selesai', (clone $dist)->where('status', 'received_diff')->count(), 'Penerimaan outlet dengan selisih.', self::url('warehouse.distributions')],
+            ['Isi karantina', (float) DB::table('stock_movements')->whereNull('outlet_id')->where('location', 'quarantine')->sum('qty'), 'Unit retur yang belum diputuskan.', self::url('warehouse.returns')],
+            ['Kedaluwarsa ≤ 90 hari', count($exp), $red.' batch sisa < 30 hari.', self::url('warehouse.stock'), $red > 0],
+            ['Stok di bawah minimum', self::lowStock(), 'Barang gudang pusat di bawah stok minimum.', self::url('warehouse.stock')],
+            ['Status opname', $op ? 1 : 0, $op ? ($op->status === 'pending' ? 'Menunggu persetujuan Finance — gudang beku.' : 'Sedang dihitung — gudang beku.') : 'Tidak ada opname berjalan.', self::url('warehouse.opname'), (bool) $op],
         ];
     }
 

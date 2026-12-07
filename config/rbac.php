@@ -8,7 +8,9 @@ $all = ['dashboard.view', 'outlets.manage', 'users.manage', 'satusehat.view', 's
     // Spec HR / SDM §11
     'hr.salary.view', 'hr.employees.manage', 'hr.payroll.run', 'hr.payroll.approve', 'hr.payroll.pay', 'hr.fee.schemes.manage', 'hr.licenses.manage', 'hr.rules.manage', 'hr.rules.approve', 'hr.team.approve', 'self.view',
     // Spec Purchasing §8
-    'procurement.approve.finance', 'procurement.approve.owner', 'procurement.request', 'supplier.manage', 'supply.minmax.manage', 'supplier.return.request'];
+    'procurement.approve.finance', 'procurement.approve.owner', 'procurement.request', 'supplier.manage', 'supply.minmax.manage', 'supplier.return.request',
+    // Spec Gudang Pusat §8
+    'warehouse.opname', 'warehouse.opname.approve', 'warehouse.adjust.approve', 'warehouse.disposal.approve', 'warehouse.transfer.approve', 'inventory.opname.approve'];
 
 return [
     // Nama peran yang tampil di layar.
@@ -35,13 +37,13 @@ return [
 
     'roles' => [
         'owner'      => ['*'],
-        'outlet_admin' => ['dashboard.view', 'inpatient.view', 'housekeeping.view', 'registration.view', 'booking.view', 'billing.view', 'billing.void', 'inventory.view', 'pos.view', 'attendance.view', 'audit.view', 'users.manage', 'outlets.operational', 'hr.team.approve'],
-        'finance'    => ['dashboard.view', 'dashboard.owner.view', 'dashboard.owner.finance', 'billing.view', 'billing.void', 'tariffs.approve', 'finance.view', 'finance.manage', 'insurance.view', 'procurement.view', 'bi.view', 'attendance.view', 'hr.salary.view', 'hr.payroll.approve', 'hr.payroll.pay', 'hr.rules.approve', 'procurement.approve.finance'],
+        'outlet_admin' => ['dashboard.view', 'inpatient.view', 'housekeeping.view', 'registration.view', 'booking.view', 'billing.view', 'billing.void', 'inventory.view', 'pos.view', 'attendance.view', 'audit.view', 'users.manage', 'outlets.operational', 'hr.team.approve', 'inventory.opname.approve'],
+        'finance'    => ['dashboard.view', 'dashboard.owner.view', 'dashboard.owner.finance', 'billing.view', 'billing.void', 'tariffs.approve', 'finance.view', 'finance.manage', 'insurance.view', 'procurement.view', 'bi.view', 'attendance.view', 'hr.salary.view', 'hr.payroll.approve', 'hr.payroll.pay', 'hr.rules.approve', 'procurement.approve.finance', 'warehouse.view', 'warehouse.opname.approve', 'warehouse.adjust.approve'],
         // Spec Dashboard Owner: Marketing melihat omzet, kunjungan, penjamin, layanan, obat; tanpa laba, kas, piutang, fee.
         'marketing'  => ['dashboard.view', 'dashboard.owner.view', 'marketing.view', 'booking.view', 'attendance.view'],
         'hr'         => ['dashboard.view', 'hr.view', 'attendance.view', 'users.create', 'audit.view', 'hr.salary.view', 'hr.employees.manage', 'hr.payroll.run', 'hr.fee.schemes.manage', 'hr.licenses.manage', 'hr.rules.manage'],
         'purchasing' => ['dashboard.view', 'procurement.view', 'procurement.manage', 'warehouse.view', 'supplier.manage'],
-        'warehouse'  => ['dashboard.view', 'warehouse.view', 'warehouse.manage', 'procurement.request', 'supply.minmax.manage', 'supplier.return.request'],
+        'warehouse'  => ['dashboard.view', 'warehouse.view', 'warehouse.manage', 'procurement.request', 'supply.minmax.manage', 'supplier.return.request', 'warehouse.opname', 'warehouse.transfer.approve'],
         'ga'         => ['dashboard.view', 'ga.view', 'ga.manage', 'procurement.request'],
         'it'         => ['*'],   // IT = admin sistem: akses semua modul, KECUALI data gaji (Spec HR K1, lihat User::SALARY_PERMISSIONS).
         'operations' => ['dashboard.view', 'outlets.manage', 'tariffs.manage', 'operations.view', 'reports.outlet.view'],
