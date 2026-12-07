@@ -24,7 +24,6 @@ return [
         'purchasing' => ['Dashboard', 'Procurement'],
         'warehouse' => ['Dashboard', 'CentralWarehouse'],
         'ga' => ['Dashboard', 'GeneralAffair'],
-        'it' => ['Dashboard', 'MasterData', 'Organization', 'Users', 'Satusehat', 'Audit'],
         'operations' => ['Dashboard', 'Organization', 'Tariffs', 'ReportingBi'],
         'housekeeping' => ['Housekeeping'],
     ],
@@ -39,7 +38,7 @@ return [
         'purchasing' => ['dashboard.view', 'procurement.view', 'procurement.manage', 'warehouse.view'],
         'warehouse'  => ['dashboard.view', 'warehouse.view', 'warehouse.manage'],
         'ga'         => ['dashboard.view', 'ga.view', 'ga.manage'],
-        'it'         => ['dashboard.view', 'masterdata.view', 'masterdata.manage', 'outlets.manage', 'users.activate', 'roles.manage', 'satusehat.view', 'satusehat.retry', 'audit.view'],
+        'it'         => ['*'],   // IT = admin sistem: akses semua modul.
         'operations' => ['dashboard.view', 'outlets.manage', 'tariffs.manage', 'operations.view', 'reports.outlet.view'],
         'registration' => ['dashboard.view', 'registration.view', 'booking.view', 'igd.view', 'inpatient.view', 'attendance.view'],
         'doctor'     => ['dashboard.view', 'emr.view', 'dental.view', 'aesthetic.view', 'kia.view', 'igd.view', 'inpatient.view', 'attendance.view', 'audit.view'],

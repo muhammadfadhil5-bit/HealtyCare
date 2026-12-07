@@ -42,7 +42,6 @@ class ManagementRolesSpecTest extends TestCase
             'purchasing' => ['Dashboard Purchasing', 'Pembelian & Pemasok'],
             'warehouse' => ['Dashboard Gudang Pusat', 'Gudang Pusat'],
             'ga' => ['Dashboard General Affairs', 'Umum & Aset'],
-            'it' => ['Dashboard IT', 'Master Data', 'Organisasi & Outlet', 'Pengguna', 'SATUSEHAT', 'Audit Trail'],
             'operations' => ['Dashboard Operasional', 'Organisasi & Outlet', 'Tarif', 'Laporan & BI'],
         ];
         foreach ($expect as $role => $labels) {
@@ -112,7 +111,7 @@ class ManagementRolesSpecTest extends TestCase
         $this->post('/logout');
         $this->post('/login', ['email' => 'budi.it@demo.test', 'password' => 'rahasia123'])->assertSessionHasErrors(['email' => 'Akun Anda belum diaktifkan. Hubungi IT atau Admin Outlet.']);
         $this->actingAs($hr)->post(route('users.activate', $budi))->assertForbidden(); // HR tidak bisa mengaktifkan
-        $this->actingAs($it)->post('/users', ['name' => 'X', 'email' => 'x@demo.test', 'password' => 'rahasia123', 'role' => 'ga'])->assertForbidden(); // IT tidak bisa membuat
+        $this->actingAs($it)->post('/users', ['name' => 'X', 'email' => 'x@demo.test', 'password' => 'rahasia123', 'role' => 'ga'])->assertSessionHasNoErrors(); // IT = admin, boleh membuat
         $this->actingAs($it)->post(route('users.activate', $budi))->assertSessionHasNoErrors();
         $this->assertTrue($budi->fresh()->is_active);
         $this->assertDatabaseHas('audit_logs', ['entity' => 'users', 'entity_id' => (string) $budi->id, 'action' => 'created', 'user_id' => $hr->id]);
