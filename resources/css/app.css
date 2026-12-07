@@ -1,0 +1,247 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@plugin "daisyui" {
+    themes: false;
+}
+
+@plugin "daisyui/theme" {
+    name: "klinik";
+    default: true;
+    prefersdark: false;
+    color-scheme: light;
+
+    --color-primary: #0d9488;
+    --color-primary-content: #ffffff;
+    --color-secondary: #334155;
+    --color-secondary-content: #ffffff;
+    --color-accent: #0369a1;
+    --color-accent-content: #ffffff;
+    --color-neutral: #0f172a;
+    --color-neutral-content: #e2e8f0;
+    --color-base-100: #ffffff;
+    --color-base-200: #f0f4f8;
+    --color-base-300: #d8e0ea;
+    --color-base-content: #1e293b;
+    --color-info: #0369a1;
+    --color-info-content: #ffffff;
+    --color-success: #15803d;
+    --color-success-content: #ffffff;
+    --color-warning: #b45309;
+    --color-warning-content: #ffffff;
+    --color-error: #b91c1c;
+    --color-error-content: #ffffff;
+    --radius-selector: 0.375rem;
+    --radius-field: 0.625rem;
+    --radius-box: 1rem;
+    --size-field: 0.275rem;
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
+}
+
+@theme {
+    --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+    html { color-scheme: light; }
+    body {
+        background: var(--color-base-200);
+        color: var(--color-base-content);
+        font-family: var(--font-sans);
+        font-size: 1rem;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+    }
+    h1, h2, h3, h4, h5, h6 { font-weight: 700; letter-spacing: -0.015em; color: var(--color-neutral); }
+    main h1 { font-size: 1.625rem; line-height: 2.125rem; font-weight: 750; letter-spacing: -0.025em; }
+    main h2 { letter-spacing: -0.01em; }
+    th { font-weight: 650; }
+    @media (min-width: 1024px) {
+        body { font-size: 0.875rem; }
+    }
+    :focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+    input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea {
+        min-height: 2.75rem;
+        font-size: 1rem;
+        border-color: var(--color-base-300);
+        background-color: var(--color-base-100);
+        color: var(--color-base-content);
+    }
+    input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--color-base-content) 60%, transparent); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    table { color: var(--color-base-content); }
+    thead { background-color: color-mix(in srgb, var(--color-base-200) 70%, white); }
+    thead th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: color-mix(in srgb, var(--color-base-content) 70%, transparent); }
+    tr { border-color: var(--color-base-300); }
+    td { color: var(--color-base-content); }
+}
+
+@layer components {
+    .btn { min-height: 2.75rem; font-weight: 600; letter-spacing: -0.005em; }
+
+    /* ---------- Layout ---------- */
+    .erp-main { width: 100%; max-width: 88rem; margin-inline: auto; padding: 1.25rem 1rem 2.5rem; }
+
+    /* ---------- Sidebar ---------- */
+    .erp-sidebar-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.15) transparent; }
+    .erp-sidebar {
+        width: 17rem;
+        background: #0f1b2d;
+        color: var(--color-neutral-content);
+        border-right: 1px solid rgb(255 255 255 / 0.04);
+    }
+    .erp-nav-label {
+        padding: 0 0.75rem 0.5rem;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgb(226 232 240 / 0.38);
+    }
+    .erp-nav { display: flex; flex-direction: column; gap: 0.25rem; }
+    .erp-nav-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-height: 2.625rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.625rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: rgb(226 232 240 / 0.72);
+        transition: background-color 120ms ease, color 120ms ease;
+    }
+    .erp-nav-link svg { width: 1.125rem; height: 1.125rem; opacity: 0.85; }
+    .erp-nav-link:hover { background: rgb(255 255 255 / 0.06); color: #fff; }
+    .erp-nav-link.is-active {
+        background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+        color: #fff;
+        font-weight: 650;
+        box-shadow: inset 3px 0 0 var(--color-primary);
+    }
+    .erp-nav-link.is-active svg { opacity: 1; color: #5eead4; }
+    .erp-nav-soon {
+        font-size: 0.625rem;
+        font-weight: 600;
+        padding: 0.125rem 0.4rem;
+        border-radius: 999px;
+        background: rgb(255 255 255 / 0.08);
+        color: rgb(226 232 240 / 0.6);
+    }
+    .erp-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+    .erp-status-dot { width: 0.4rem; height: 0.4rem; border-radius: 999px; background: currentColor; }
+    .erp-status-ok { background: rgb(34 197 94 / 0.14); color: #4ade80; }
+    .erp-status-warn { background: rgb(245 158 11 / 0.14); color: #fbbf24; }
+    .erp-status-info { background: rgb(56 189 248 / 0.14); color: #7dd3fc; }
+    .btn-primary { min-width: 2.75rem; font-size: 0.875rem; font-weight: 600; }
+    .table-wrap { max-width: 100%; overflow-x: auto; }
+    .table { min-width: 100%; }
+    .form-sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .erp-search { display: flex; flex-direction: column; gap: 0.5rem; }
+    .erp-search > :is(input, select, button) { width: 100%; }
+    .erp-form-actions { position: sticky; bottom: 0; z-index: 10; display: flex; flex-direction: column-reverse; gap: 1rem; padding: 0.75rem 0; background: var(--color-base-100); }
+    .erp-form-actions > * { width: 100%; }
+    .toast { width: calc(100vw - 2rem); }
+    .toast .alert { width: 100%; }
+    .modal-box { width: 100%; max-width: none; }
+    .modal-action { display: flex; flex-direction: column; gap: 0.75rem; }
+    .modal-action > .btn { width: 100%; }
+    .drawer-side aside { width: min(17rem, calc(100vw - 3rem)); }
+
+    @media (min-width: 1024px) {
+        .erp-main { padding: 2rem 2.5rem 3rem; }
+    }
+
+    @media (min-width: 768px) {
+        .form-sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .erp-search { flex-direction: row; align-items: end; }
+        .erp-search > :is(input, select) { width: auto; flex: 1; }
+        .erp-search > button { width: auto; }
+        .erp-form-actions { flex-direction: row; justify-content: flex-end; background: transparent; }
+        .erp-form-actions > * { width: auto; }
+        .toast { width: auto; max-width: min(32rem, calc(100vw - 2rem)); }
+        .modal-box { width: min(32rem, calc(100vw - 2rem)); max-width: min(32rem, calc(100vw - 2rem)); }
+        .modal-action { flex-direction: row; justify-content: flex-end; }
+        .modal-action > .btn { width: auto; }
+    }
+    @media (max-width: 767px) {
+        main h1.text-2xl { font-size: 1.25rem; line-height: 1.75rem; }
+    }
+    @media (min-width: 1024px) {
+        .toast { right: 1rem; left: auto; }
+    }
+}
+
+@utility erp-readonly {
+    min-height: 2.75rem;
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-field);
+    background: var(--color-base-200);
+    color: var(--color-base-content);
+    padding: 0.625rem 0.75rem;
+}
+
+@utility erp-page-title {
+    color: var(--color-neutral);
+    font-size: 1.625rem;
+    font-weight: 750;
+    letter-spacing: -0.025em;
+    line-height: 2.125rem;
+}
+
+@utility erp-section-title {
+    color: var(--color-neutral);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.75rem;
+}
+
+@utility erp-panel {
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-box);
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+
+@utility erp-toast {
+    animation: erp-toast-in 180ms ease-out;
+}
+
+@keyframes erp-toast-in {
+    from { opacity: 0; transform: translateY(-0.5rem); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Override di luar @layer supaya menang atas utility Tailwind di view lama */
+main .bg-base-100.shadow,
+main .bg-base-100.shadow-sm,
+main .card.bg-base-100 {
+    border: 1px solid color-mix(in srgb, var(--color-base-300) 80%, transparent);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+main .bg-base-100.rounded-xl.p-4 { padding: 1.125rem 1.25rem; }
+main > h1.mb-4, main > h1 + p.mb-4 { margin-bottom: 1.5rem; }
+
+/* translate:0% dari daisyUI membuat panel notifikasi (fixed) terpotong di sidebar */
+.drawer-toggle:checked ~ .drawer-side > .erp-sidebar { translate: none; will-change: auto; }
+@media (min-width: 1024px) {
+    .lg\:drawer-open > .drawer-side > .erp-sidebar { translate: none; will-change: auto; }
+}

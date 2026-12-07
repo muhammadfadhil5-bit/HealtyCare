@@ -1,0 +1,21 @@
+{
+    "This action is unauthorized.": "Anda tidak punya akses untuk tindakan ini.",
+    "Unauthorized": "Belum masuk",
+    "Forbidden": "Akses ditolak",
+    "Not Found": "Halaman tidak ditemukan",
+    "Page Expired": "Sesi kedaluwarsa",
+    "Too Many Requests": "Terlalu banyak permintaan",
+    "Server Error": "Terjadi kesalahan server",
+    "Service Unavailable": "Layanan sedang tidak tersedia",
+    "Payment Required": "Pembayaran diperlukan",
+    "Previous": "Sebelumnya",
+    "Next": "Berikutnya",
+    "Showing": "Menampilkan",
+    "to": "sampai",
+    "of": "dari",
+    "results": "data",
+    "Pagination Navigation": "Navigasi halaman",
+    "Go to page :page": "Ke halaman :page",
+    "&laquo; Previous": "&laquo; Sebelumnya",
+    "Next &raquo;": "Berikutnya &raquo;"
+}
