@@ -54,18 +54,31 @@ return [
     ]],
 
     // ================= CLOUD: purchasing & gudang pusat =================
-    'suppliers' => ['module' => 'Procurement', 'label' => 'Supplier', 'mode' => 'cloud', 'list' => ['name', 'phone', 'payment_terms'], 'fields' => [
-        'name' => $t('Nama', true), 'contact' => $t('Kontak'), 'phone' => $t('Telepon'), 'address' => $x('Alamat'), 'payment_terms' => $t('Termin bayar'),
+    // Spec Purchasing: supplier dikelola Purchasing (keputusan 2); lead time dipakai saran pengadaan dan evaluasi.
+    'suppliers' => ['module' => 'Procurement', 'label' => 'Supplier', 'mode' => 'cloud', 'manage' => 'supplier.manage', 'list' => ['name', 'phone', 'payment_terms', 'lead_time_days'], 'fields' => [
+        'name' => $t('Nama', true), 'contact' => $t('Kontak'), 'phone' => $t('Telepon'), 'address' => $x('Alamat'), 'payment_terms' => $t('Termin bayar (mis. 30 hari)'),
+        'npwp' => $t('NPWP'), 'bank_account' => $t('Rekening bank'), 'lead_time_days' => $n('Lead time (hari)'),
     ]],
-    'purchase_orders' => ['module' => 'Procurement', 'label' => 'Purchase Order', 'mode' => 'cloud', 'list' => ['po_no', 'supplier_id', 'order_date', 'status', 'total'], 'fields' => [
+    'supplier_prices' => ['module' => 'Procurement', 'label' => 'Kontrak & Harga', 'mode' => 'cloud', 'manage' => 'supplier.manage', 'list' => ['supplier_id', 'item_id', 'price', 'valid_from', 'valid_to'], 'fields' => [
+        'supplier_id' => $ref('Supplier', 'suppliers'), 'item_id' => $ref('Barang', 'items'), 'price' => $m('Harga kontrak', true), 'valid_from' => $d('Berlaku mulai', true), 'valid_to' => $d('Berlaku sampai', true), 'contract_no' => $t('No. kontrak'),
+    ]],
+    // PO dan barisnya hanya diubah lewat layar Purchasing (alur persetujuan); form data umum hanya untuk dibaca.
+    'purchase_orders' => ['module' => 'Procurement', 'label' => 'Purchase Order', 'mode' => 'cloud', 'readonly' => true, 'hidden' => true, 'list' => ['po_no', 'supplier_id', 'order_date', 'status', 'total'], 'fields' => [
         'po_no' => $t('No. PO', true), 'supplier_id' => $ref('Supplier', 'suppliers'), 'order_date' => $d('Tanggal', true),
-        'status' => $s('Status', ['draft' => 'Draft', 'pending_approval' => 'Menunggu persetujuan', 'ordered' => 'Dipesan', 'received' => 'Diterima', 'cancelled' => 'Batal']), 'total' => $m('Total'), 'notes' => $x('Catatan'),
+        'status' => $s('Status', ['draft' => 'Draf', 'pending_finance' => 'Menunggu Finance', 'pending_owner' => 'Menunggu Owner', 'approved' => 'Disetujui', 'ordered' => 'Dipesan', 'received' => 'Diterima', 'cancelled' => 'Batal']), 'total' => $m('Total'), 'notes' => $x('Catatan'),
+        'source' => $t('Sumber'), 'off_contract' => $b('Ada harga di luar kontrak'), 'created_by' => $t('Dibuat oleh'), 'finance_by' => $t('Disetujui Finance'), 'owner_by' => $t('Disetujui Owner'),
+        'reject_reason' => $t('Alasan ditolak'), 'sent_at' => $d('Tanggal kirim'), 'received_at' => $d('Tanggal terima'), 'invoice_no' => $t('No. faktur supplier'),
     ]],
-    'po_items' => ['module' => 'Procurement', 'label' => 'Item PO', 'mode' => 'cloud', 'list' => ['po_id', 'item_id', 'qty', 'unit_price'], 'fields' => [
-        'po_id' => $ref('PO', 'purchase_orders', 'po_no'), 'item_id' => $ref('Barang', 'items'), 'qty' => $n('Jumlah', true), 'unit_price' => $m('Harga satuan', true),
+    'po_items' => ['module' => 'Procurement', 'label' => 'Item PO', 'mode' => 'cloud', 'readonly' => true, 'hidden' => true, 'list' => ['po_id', 'item_id', 'qty', 'unit_price'], 'fields' => [
+        'po_id' => $ref('PO', 'purchase_orders', 'po_no'), 'item_id' => $ref('Barang', 'items', 'name', false), 'qty' => $n('Jumlah', true), 'unit_price' => $m('Harga satuan', true),
+        'description' => $t('Uraian (non-medis)'), 'contract_price' => $m('Harga kontrak'), 'off_contract' => $b('Di luar kontrak'), 'request_id' => $t('Permintaan pembelian'),
     ]],
     'supply_plans' => ['module' => 'Procurement', 'label' => 'Perencanaan Rantai Pasok', 'mode' => 'cloud', 'list' => ['period', 'item_id', 'forecast_qty', 'safety_stock'], 'fields' => [
         'period' => $t('Periode (YYYY-MM)', true), 'item_id' => $ref('Barang', 'items'), 'forecast_qty' => $n('Perkiraan kebutuhan', true), 'safety_stock' => $n('Stok pengaman'), 'notes' => $x('Catatan'),
+    ]],
+    // Spec Purchasing C42 / K8: min/maks dan titik pesan ulang diatur Gudang Pusat. Outlet kosong = Gudang Pusat (dipakai saran pengadaan).
+    'stock_levels' => ['module' => 'CentralWarehouse', 'label' => 'Stok Min/Maks & Titik Pesan Ulang', 'mode' => 'cloud', 'down' => true, 'manage' => 'supply.minmax.manage', 'list' => ['outlet_id', 'item_id', 'min_qty', 'reorder_point', 'max_qty'], 'fields' => [
+        'outlet_id' => $ref('Outlet (kosong = Gudang Pusat)', '@outlets', 'name', false), 'item_id' => $ref('Barang', 'items'), 'min_qty' => $n('Stok minimum'), 'reorder_point' => $n('Titik pesan ulang'), 'max_qty' => $n('Stok maksimum', true),
     ]],
     'distributions' => ['module' => 'CentralWarehouse', 'label' => 'Distribusi dari Gudang Pusat', 'mode' => 'cloud', 'down' => true, 'up' => true, 'readonly' => true, 'list' => ['dist_no', 'outlet_id', 'item_id', 'qty', 'status'], 'fields' => [
         'dist_no' => $t('No. distribusi', true), 'outlet_id' => $ref('Outlet tujuan', '@outlets'), 'item_id' => $ref('Barang', 'items'),

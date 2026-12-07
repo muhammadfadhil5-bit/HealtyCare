@@ -123,7 +123,7 @@ return [
         'Users'        => ['label' => 'Pengguna',            'icon' => 'users',            'route' => 'users.index',        'permission' => 'users.access', 'built' => true],
         'MasterData'   => ['label' => 'Master Data',         'icon' => 'database',         'permission' => 'masterdata.view', 'built' => true],
         'Insurance'    => ['label' => 'Penjamin & Klaim',    'icon' => 'shield-check',     'route' => 'insurance.home', 'permission' => 'insurance.view', 'built' => true],
-        'Procurement'  => ['label' => 'Pembelian & Pemasok','icon' => 'truck',           'permission' => 'procurement.view', 'built' => true],
+        'Procurement'  => ['label' => 'Pembelian & Pemasok','icon' => 'truck',           'route' => 'procurement.index',  'permission' => 'procurement.view', 'built' => true],
         'CentralWarehouse' => ['label' => 'Gudang Pusat',    'icon' => 'warehouse',        'route' => 'warehouse.index',    'permission' => 'warehouse.view', 'built' => true],
         'Finance'      => ['label' => 'Keuangan & Akuntansi','icon' => 'landmark',         'route' => 'finance.index', 'permission' => 'finance.view', 'built' => true],
         'PaymentGateway' => ['label' => 'Pembayaran Online',   'icon' => 'credit-card',      'permission' => 'finance.view', 'built' => true],
@@ -155,7 +155,7 @@ return [
 
     // Spec Keuangan: batas approval Owner (Rp) dan toleransi tanggal pencocokan mutasi (PT-1, PT-6).
     // Spec Role Manajemen 8 / PT-1: batas PO yang perlu persetujuan Owner (disimpan di pengaturan, bukan kode).
-    'procurement' => ['po_approval_limit' => (float) env('PO_APPROVAL_LIMIT', 25000000)],
+    'procurement' => ['po_approval_limit' => (float) env('PO_APPROVAL_LIMIT', 10000000)],
     // Spec Role Manajemen 13: 2FA wajib untuk role manajemen.
     'management_2fa' => (bool) env('MANAGEMENT_2FA', true),
 

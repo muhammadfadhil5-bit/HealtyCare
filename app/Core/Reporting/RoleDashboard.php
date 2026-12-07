@@ -17,15 +17,13 @@ class RoleDashboard
     public static function cards(User $u): array
     {
         return match ($u->role) {
-            'purchasing' => [
-                ['PO menunggu persetujuan', DB::table('e_purchase_orders')->where('status', 'pending_approval')->count(), 'PO di atas batas nominal, menunggu Owner.', self::url('entity.index', ['entity' => 'purchase_orders'])],
-                ['PO terlambat diterima', DB::table('e_purchase_orders')->where('status', 'ordered')->where('order_date', '<', today()->subDays(14)->toDateString())->count(), 'Dipesan lebih dari 14 hari dan belum diterima gudang.', self::url('entity.index', ['entity' => 'purchase_orders'])],
-            ],
+            'purchasing' => self::purchasing(),
             'warehouse' => [
                 ['Stok di bawah minimum', self::lowStock(), 'Barang gudang pusat di bawah stok minimum.', self::url('warehouse.index')],
                 ['Distribusi belum dikirim', DB::table('pharmacy_requests')->where('status', 'requested')->count(), 'Permintaan outlet yang belum dikirim.', self::url('warehouse.index')],
             ],
             'ga' => [
+                ['Permintaan pembelian non-medis', DB::table('purchase_requests')->where('requested_by', $u->id)->where('status', 'diajukan')->count(), 'PR Anda yang belum diproses Purchasing.', self::url('procurement.pr.mine')],
                 ['Pemeliharaan terbuka', DB::table('e_maintenance_requests')->where('status', '!=', 'selesai')->count(), 'Permintaan perawatan yang belum selesai.', self::url('entity.index', ['entity' => 'maintenance_requests'])],
                 ['Aset rusak', DB::table('e_ga_assets')->whereIn('condition', ['rusak_ringan', 'rusak_berat'])->count(), 'Inventaris umum yang perlu ditinjau.', self::url('entity.index', ['entity' => 'ga_assets'])],
             ],
@@ -44,6 +42,27 @@ class RoleDashboard
             'hr' => self::hr(),
             default => [],
         };
+    }
+
+    /** Spec Purchasing §7. */
+    private static function purchasing(): array
+    {
+        $po = DB::table('e_purchase_orders');
+        $late = (clone $po)->where('status', 'ordered')->get()->filter(function ($p) {
+            $lead = (int) DB::table('e_suppliers')->where('id', $p->supplier_id)->value('lead_time_days');
+
+            return $p->sent_at && \Illuminate\Support\Carbon::parse($p->sent_at)->addDays($lead ?: 14)->lt(today());
+        })->count();
+
+        return [
+            ['PR menunggu diproses', DB::table('purchase_requests')->where('status', 'diajukan')->count(), 'Permintaan dari Gudang Pusat dan GA.', self::url('procurement.pr.index')],
+            ['Draf PO dari saran', (clone $po)->where('status', 'draft')->where('source', 'suggestion')->count(), 'Periksa lalu ajukan atau batalkan.', self::url('procurement.suggest')],
+            ['PO menunggu persetujuan', (clone $po)->whereIn('status', ['pending_finance', 'pending_owner'])->count(),
+                'Finance: '.(clone $po)->where('status', 'pending_finance')->count().' · Owner: '.(clone $po)->where('status', 'pending_owner')->count(), self::url('procurement.po.index', ['status' => 'pending_finance'])],
+            ['PO lewat lead time', $late, 'Dipesan, belum diterima melewati lead time supplier.', self::url('procurement.po.index', ['status' => 'ordered'])],
+            ['Retur belum dikonfirmasi', DB::table('supplier_returns')->where('status', '!=', 'dikonfirmasi')->count(), 'Retur ke supplier yang masih berjalan.', self::url('procurement.returns')],
+            ['Kontrak habis ≤ 30 hari', DB::table('e_supplier_prices')->whereBetween('valid_to', [today()->toDateString(), today()->addDays(30)->toDateString()])->count(), 'Perpanjang kontrak harga supplier.', self::url('entity.index', ['entity' => 'supplier_prices'])],
+        ];
     }
 
     private static function hr(): array

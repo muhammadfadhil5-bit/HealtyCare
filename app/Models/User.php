@@ -46,12 +46,15 @@ class User extends Authenticatable
     /** Spec HR §7 / K1: data gaji hanya HR, Finance, Owner. IT (['*']) tetap tidak boleh. */
     public const SALARY_PERMISSIONS = ['hr.salary.view', 'hr.payroll.run', 'hr.payroll.approve', 'hr.payroll.pay', 'hr.rules.manage', 'hr.rules.approve'];
 
+    /** Spec Purchasing K9: IT hanya melihat Purchasing; tidak membuat, mengubah, atau menyetujui. */
+    public const IT_READ_ONLY = ['procurement.manage', 'procurement.approve.finance', 'procurement.approve.owner', 'procurement.request', 'supplier.manage', 'supply.minmax.manage', 'supplier.return.request'];
+
     public function hasPermission(string $permission): bool
     {
         if ($permission === 'self.view') {
             return true; // Menu Data Saya untuk semua role.
         }
-        if ($this->role === 'it' && in_array($permission, self::SALARY_PERMISSIONS, true)) {
+        if ($this->role === 'it' && (in_array($permission, self::SALARY_PERMISSIONS, true) || in_array($permission, self::IT_READ_ONLY, true))) {
             return false;
         }
         $perms = config("rbac.roles.{$this->role}", []);

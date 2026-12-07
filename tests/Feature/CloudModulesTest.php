@@ -88,7 +88,7 @@ class CloudModulesTest extends TestCase
         $other = Outlet::create(['code' => 'X', 'name' => 'Lain', 'classification' => 'apotek', 'services' => ['pos_apotek'], 'status' => 'active']);
         $item = Entity::for('items')->newQuery()->create(['code' => 'PCT', 'name' => 'Paracetamol', 'category' => 'obat', 'price_sell' => 1000, 'is_active' => true]);
 
-        $this->role('warehouse')->post('/warehouse/receive', ['item_id' => $item->id, 'qty' => 100, 'batch_no' => 'B1', 'expiry' => now()->addYear()->toDateString()])->assertRedirect();
+        StockService::receive(null, $item->id, 100, 'B1', now()->addYear()->toDateString(), 'receipt_supplier');
         $this->role('warehouse')->post('/warehouse/distribute', ['outlet_id' => $o->id, 'item_id' => $item->id, 'qty' => 30])->assertRedirect();
         $this->role('warehouse')->post('/warehouse/distribute', ['outlet_id' => $other->id, 'item_id' => $item->id, 'qty' => 10]);
 
@@ -108,7 +108,7 @@ class CloudModulesTest extends TestCase
     {
         $o = $this->activeOutlet();
         $item = Entity::for('items')->newQuery()->create(['code' => 'PCT', 'name' => 'Paracetamol', 'category' => 'obat', 'price_sell' => 1000, 'is_active' => true]);
-        $this->role('warehouse')->post('/warehouse/receive', ['item_id' => $item->id, 'qty' => 10, 'batch_no' => 'B1', 'expiry' => now()->addYear()->toDateString()]);
+        StockService::receive(null, $item->id, 10, 'B1', now()->addYear()->toDateString(), 'receipt_supplier');
 
         $rid = (string) \Illuminate\Support\Str::uuid7();
         $this->postJson('/api/sync/push', ['records' => [['entity' => 'e_stock_returns', 'entity_id' => $rid, 'version' => 1, 'payload' => [

@@ -29,15 +29,6 @@ class WarehouseController extends Controller
         ]);
     }
 
-    /** Barang dari supplier masuk ke Gudang Pusat. */
-    public function receive(Request $request)
-    {
-        $d = $request->validate(['item_id' => 'required|string', 'qty' => 'required|numeric|gt:0', 'batch_no' => 'required|string|max:50', 'expiry' => 'required|date|after:today', 'note' => 'nullable|string|max:200']);
-        StockService::receive(null, $d['item_id'], (float) $d['qty'], $d['batch_no'], $d['expiry'], 'receipt_supplier', 'supplier', null, $d['note'] ?? null);
-
-        return back()->with('status', 'Barang diterima di Gudang Pusat.');
-    }
-
     /** Kirim ke outlet: stok pusat keluar FEFO, satu baris distribusi per batch. Outlet menerima lewat sync-pull. */
     public function distribute(Request $request)
     {
@@ -82,29 +73,23 @@ class WarehouseController extends Controller
         return view('centralwarehouse::po', ['po' => $po, 'lines' => $items, 'itemNames' => Entity::for('items')->newQuery()->pluck('name', 'id'), 'supplier' => Entity::for('suppliers')->newQuery()->find($po->supplier_id)?->name]);
     }
 
-    /** Terima PO: tiap baris wajib batch & kedaluwarsa. Total PO dihitung dari baris. */
+    /** Spec Purchasing §4.3: jumlah dan harga harus sama dengan PO; cocok → stok masuk, PO Diterima, hutang terbentuk. */
     public function receivePo(Request $request, string $id)
     {
         $po = Entity::for('purchase_orders')->newQuery()->findOrFail($id);
-        abort_unless($po->status === 'ordered', 409, 'PO tidak dalam status Dipesan.');
-        $request->validate(['lines' => 'required|array', 'lines.*.qty' => 'required|numeric|gte:0', 'lines.*.batch_no' => 'required_with:lines.*.qty|nullable|string|max:50', 'lines.*.expiry' => 'nullable|date|after:today']);
+        $request->validate(['lines' => 'nullable|array', 'invoice_no' => 'nullable|string|max:60', 'lines.*.expiry' => 'nullable|date|after:today']);
+        \App\Core\Procurement\ProcurementService::receive($po, (array) $request->input('lines', []), $request->input('invoice_no'), $request->user());
 
-        DB::transaction(function () use ($request, $po) {
-            $total = 0;
-            foreach (Entity::for('po_items')->newQuery()->where('po_id', $po->id)->get() as $line) {
-                $in = $request->input('lines.'.$line->id);
-                $qty = (float) ($in['qty'] ?? 0);
-                if ($qty <= 0) {
-                    continue;
-                }
-                abort_if(empty($in['batch_no']) || empty($in['expiry']), 422, 'Batch dan tanggal kedaluwarsa wajib untuk setiap barang yang diterima.');
-                StockService::receive(null, $line->item_id, $qty, $in['batch_no'], $in['expiry'], 'receipt_supplier', 'purchase_order', $po->po_no);
-                $total += $qty * (float) $line->unit_price;
-            }
-            $po->update(['status' => 'received', 'total' => round($total, 2)]);
-        });
+        return redirect()->route('warehouse.index')->with('status', "PO {$po->po_no} diterima; hutang tercatat di Keuangan.");
+    }
 
-        return redirect()->route('warehouse.index')->with('status', "PO {$po->po_no} diterima.");
+    /** Spec Purchasing §4.5: Gudang Pusat mengajukan retur ke supplier. */
+    public function requestSupplierReturn(Request $request)
+    {
+        $d = $request->validate(['item_id' => 'required|string', 'batch_no' => 'required|string', 'qty' => 'required|numeric|gt:0', 'reason' => 'required|string|max:300']);
+        \App\Core\Procurement\ProcurementService::requestReturn($d, $request->user());
+
+        return back()->with('status', 'Retur ke supplier diajukan ke Purchasing.');
     }
 
     /** Retur dari outlet diterima pusat: stok pusat bertambah. */

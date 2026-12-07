@@ -28,7 +28,7 @@
 @endphp
 @php
     // Modul yang halaman depannya berupa kartu: tab tidak dipakai lagi, cukup tombol kembali ke halaman kartu.
-    $cardHome = empty($cfg['route']) || in_array($module, ['Finance', 'Insurance', 'Satusehat', 'HrPayroll'], true);
+    $cardHome = empty($cfg['route']) || in_array($module, ['Finance', 'Insurance', 'Satusehat', 'HrPayroll', 'Procurement'], true);
 @endphp
 @if($cardHome)
     @if(url()->current() !== $home)<div class="mb-4"><a href="{{ $home }}" class="btn btn-ghost btn-sm -ml-2">← Kembali ke {{ $cfg['label'] ?? $module }}</a></div>@endif

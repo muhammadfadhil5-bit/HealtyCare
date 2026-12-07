@@ -29,7 +29,7 @@ class EntityController extends Controller
             ?? ($spec['module'] === 'HrPayroll' ? 'hr.employees.manage' : null);
         abort_if($write && $hrManage && ! auth()->user()->can($hrManage), 403);
         // Spec Role Manajemen 5: menulis data modul butuh permission .manage (melihat cukup .view).
-        $manage = ['MasterData' => 'masterdata.manage', 'Procurement' => 'procurement.manage', 'CentralWarehouse' => 'warehouse.manage', 'GeneralAffair' => 'ga.manage'][$spec['module']] ?? null;
+        $manage = $spec['manage'] ?? ['MasterData' => 'masterdata.manage', 'Procurement' => 'procurement.manage', 'CentralWarehouse' => 'warehouse.manage', 'GeneralAffair' => 'ga.manage'][$spec['module']] ?? null;
         abort_if($write && $manage && ! auth()->user()->can($manage), 403);
 
         return $spec;

@@ -19,6 +19,10 @@
         ['Tutup buku', 'Kunci bulan yang sudah selesai', 'finance.closing'],
         ['Persetujuan', $approvals.' menunggu Owner', 'finance.approvals'],
     ];
+    // Spec Purchasing §9: Finance menyetujui PO ≥ batas dan harga di luar kontrak.
+    if (auth()->user()->can('procurement.approve.finance') && \Illuminate\Support\Facades\Route::has('procurement.po.index')) {
+        $cards[] = ['Persetujuan PO', \Illuminate\Support\Facades\DB::table('e_purchase_orders')->where('status', 'pending_finance')->count().' PO menunggu Finance', ['procurement.po.index', ['status' => 'pending_finance']]];
+    }
     // Spec HR §8: Finance menyetujui & membayar gaji, serta menyetujui aturan PPh 21 dan BPJS.
     if (auth()->user()->can('hr.payroll.approve') && \Illuminate\Support\Facades\Route::has('payroll.finance')) {
         $cards[] = ['Gaji', \Illuminate\Support\Facades\DB::table('e_payslips')->where('status', 'menunggu')->count().' slip menunggu persetujuan · '.\Illuminate\Support\Facades\DB::table('e_payslips')->where('status', 'disetujui')->count().' siap dibayar', 'payroll.finance'];

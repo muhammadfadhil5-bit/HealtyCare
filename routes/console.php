@@ -24,3 +24,11 @@ Artisan::command('hr:daily', function () {
     $this->info(\App\Core\Hr\HrService::processExits().' akun dinonaktifkan · '.\App\Core\Hr\HrService::sendLicenseReminders().' pengingat izin.');
 })->purpose('Proses harian SDM');
 Schedule::command('hr:daily')->dailyAt('00:10');
+
+// Spec Purchasing PT-6: saran pengadaan dijalankan tiap malam menjadi draf PO (juga bisa dari layar Saran Pengadaan).
+Artisan::command('procurement:suggest', function () {
+    $this->info(\App\Core\Procurement\ProcurementService::runSuggestions().' draf PO dibuat.');
+})->purpose('Saran pengadaan → draf PO');
+if (config('erp.mode') === 'cloud') {
+    Schedule::command('procurement:suggest')->dailyAt('01:30');
+}

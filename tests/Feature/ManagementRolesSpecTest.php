@@ -63,23 +63,17 @@ class ManagementRolesSpecTest extends TestCase
 
     public function test_3_po_over_limit_waits_for_approval(): void
     {
-        config(['erp.procurement.po_approval_limit' => 10000000]);
+        // Diperbarui oleh Spec Purchasing: ≥ Rp10 jt → Finance lalu Owner; di bawah batas langsung Disetujui. Rincian di PurchasingSpecTest.
         $p = $this->user('purchasing');
         $sup = Entity::for('suppliers')->newQuery()->create(['name' => 'PT Farma', 'is_active' => true]);
-        $this->actingAs($p)->post('/e/purchase_orders', ['po_no' => 'PO-9', 'supplier_id' => $sup->id, 'order_date' => '2026-12-07', 'status' => 'ordered', 'total' => 15000000])
-            ->assertSessionHas('status', 'PO di atas Rp10.000.000 menunggu persetujuan Owner sebelum dikirim ke pemasok.');
-        $po = DB::table('e_purchase_orders')->where('po_no', 'PO-9')->first();
-        $this->assertSame('pending_approval', $po->status);
-        // Mencoba langsung "Dipesan" tetap tertahan.
-        $this->actingAs($p)->put("/e/purchase_orders/{$po->id}", ['po_no' => 'PO-9', 'supplier_id' => $sup->id, 'order_date' => '2026-12-07', 'status' => 'ordered', 'total' => 15000000]);
-        $this->assertSame('pending_approval', DB::table('e_purchase_orders')->where('id', $po->id)->value('status'));
+        $this->actingAs($p)->post('/procurement/po', ['supplier_id' => $sup->id, 'lines' => [['description' => 'Alkes', 'qty' => 1, 'unit_price' => 15000000]]])->assertSessionHasNoErrors();
+        $po = DB::table('e_purchase_orders')->first();
+        $this->actingAs($p)->post("/procurement/po/{$po->id}/ajukan");
+        $this->assertSame('pending_finance', DB::table('e_purchase_orders')->where('id', $po->id)->value('status'));
         $this->actingAs($this->user('warehouse'))->post("/warehouse/po/{$po->id}/receive", ['lines' => []])->assertStatus(409);
-        $a = DB::table('finance_approvals')->where('type', 'po')->first();
-        $this->actingAs($this->user('owner'))->post(route('finance.approvals.decide', $a->id), ['decision' => 'approve']);
-        $this->assertSame('ordered', DB::table('e_purchase_orders')->where('id', $po->id)->value('status'));
-        // Di bawah batas langsung Dipesan.
-        $this->actingAs($p)->post('/e/purchase_orders', ['po_no' => 'PO-10', 'supplier_id' => $sup->id, 'order_date' => '2026-12-07', 'status' => 'ordered', 'total' => 5000000]);
-        $this->assertSame('ordered', DB::table('e_purchase_orders')->where('po_no', 'PO-10')->value('status'));
+        $this->actingAs($this->user('finance'))->post("/procurement/po/{$po->id}/putuskan", ['decision' => 'approve']);
+        $this->actingAs($this->user('owner'))->post("/procurement/po/{$po->id}/putuskan", ['decision' => 'approve']);
+        $this->assertSame('approved', DB::table('e_purchase_orders')->where('id', $po->id)->value('status'));
     }
 
     public function test_4_cannot_approve_own_tariff_change(): void
