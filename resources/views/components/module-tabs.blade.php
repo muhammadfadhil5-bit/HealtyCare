@@ -2,7 +2,7 @@
 {{-- Tab submenu untuk modul berbasis data master: halaman modul + setiap jenis data, yang aktif ditandai. --}}
 @php
     $cfg = config("erp.module_catalog.$module", []);
-    $home = ! empty($cfg['route']) && \Illuminate\Support\Facades\Route::has($cfg['route']) ? route($cfg['route']) : route('placeholder', $module);
+    $home = ! empty($cfg['route']) && \Illuminate\Support\Facades\Route::has($cfg['route']) ? route($cfg['route'], $cfg['params'] ?? []) : route('placeholder', $module);
     $current = request()->route('entity');
     $items = collect(\App\Core\Entities\EntityRegistry::forModule($module))
         ->filter(fn ($s) => in_array($s['mode'] ?? 'both', ['both', config('erp.mode')], true))
