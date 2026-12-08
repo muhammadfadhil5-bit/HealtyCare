@@ -144,7 +144,7 @@ class InpatientService
         return Payment::create(['invoice_id' => $invoice->id, 'method' => $d['method'], 'amount' => $amount, 'kind' => 'deposit', 'cashier_id' => $cashier->id,
             'paid_at' => now(), 'shift_id' => $shift->id, 'status' => 'accepted', 'payer_type' => 'pasien', 'payer_note' => 'Deposit rawat inap',
             'reference' => trim((string) ($d['reference'] ?? '')) ?: null, 'cash_received' => $amount, 'change_amount' => 0,
-            'receipt_no' => 'DP-'.now()->format('ymd').'-'.str_pad((string) CurrentOutlet::next('dp:'.$invoice->outlet_id.':'.now()->format('ymd')), 4, '0', STR_PAD_LEFT)]);
+            'receipt_no' => \App\Core\Sync\DocNumber::next('DP', $invoice->outlet_id, 'payments', 'receipt_no')]);
     }
 
     // ---- Check-in ----
@@ -465,7 +465,7 @@ class InpatientService
             if ($applied > 0) {
                 Payment::create(['invoice_id' => $invoice->id, 'method' => 'deposit', 'amount' => $applied, 'kind' => 'payment', 'cashier_id' => $cashier->id, 'paid_at' => now(),
                     'shift_id' => $shift->id, 'status' => 'accepted', 'payer_type' => 'pasien', 'payer_note' => 'Potong deposit', 'cash_received' => $applied, 'change_amount' => 0,
-                    'receipt_no' => 'KW-'.now()->format('ymd').'-'.str_pad((string) CurrentOutlet::next('kw:'.$invoice->outlet_id.':'.now()->format('ymd')), 4, '0', STR_PAD_LEFT)]);
+                    'receipt_no' => \App\Core\Sync\DocNumber::next('KW', $invoice->outlet_id, 'payments', 'receipt_no')]);
             }
             $excess = round($deposit - $applied, 2);
             if ($excess > 0) {

@@ -142,6 +142,8 @@ return [
 
     // Tabel yang dari outlet diterapkan ke cloud (BI & monitoring). Kosongkan bila kebijakan data klinis di cloud belum diputuskan.
     'version' => '3.0.0',
+    // Spec Sinkronisasi §3: alamat Reverb cloud untuk daemon outlet (kosong = dari ERP_CLOUD_URL, http→ws).
+    'reverb_url' => env('ERP_REVERB_URL'),
     'min_app_version' => env('ERP_MIN_APP_VERSION'),   // kosong = tidak membatasi
     'notify' => ['driver' => env('ERP_NOTIFY_DRIVER', 'log'), 'webhook_url' => env('ERP_NOTIFY_WEBHOOK')],
 

@@ -12,6 +12,7 @@ Route::middleware(['auth', 'can:outlets.manage'])->prefix('outlets')->name('outl
     Route::post('/{outlet}/deactivate', [OutletController::class, 'deactivate'])->name('deactivate');
     Route::post('/{outlet}/reactivate', [OutletController::class, 'reactivate'])->name('reactivate');
     Route::post('/{outlet}/regenerate-token', [OutletController::class, 'regenerateToken'])->name('token');
+    Route::post('/{outlet}/revoke-sync', [OutletController::class, 'revokeSync'])->name('revoke-sync');
 });
 
 // Tarif dikelola di cloud lalu turun ke outlet lewat sync-pull

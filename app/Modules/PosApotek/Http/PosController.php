@@ -36,7 +36,7 @@ class PosController extends Controller
         $outletId = CurrentOutlet::id();
 
         $sale = DB::transaction(function () use ($lines, $pays, $outletId, $request) {
-            $number = 'POS-'.now()->format('ymd').'-'.str_pad((string) CurrentOutlet::next("pos:$outletId:".now()->format('ymd')), 4, '0', STR_PAD_LEFT);
+            $number = \App\Core\Sync\DocNumber::next('POS', $outletId, 'pos_sales', 'number');
             $items = [];
             $total = 0;
             foreach ($lines as $l) {

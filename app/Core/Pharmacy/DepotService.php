@@ -49,7 +49,7 @@ class DepotService
         if (! $draft->exists && $lines->isEmpty()) {
             return null;
         }
-        $draft->fill(['lines' => $lines->values()->all(), 'number' => $draft->number ?? 'PB-'.now()->format('ymd').'-'.str_pad((string) CurrentOutlet::next('pb:'.$outletId), 4, '0', STR_PAD_LEFT)])->save();
+        $draft->fill(['lines' => $lines->values()->all(), 'number' => $draft->number ?? \App\Core\Sync\DocNumber::next('PB', $outletId, 'pharmacy_requests', 'number')])->save();
 
         return $draft;
     }

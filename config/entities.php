@@ -82,7 +82,7 @@ return [
     'stock_levels' => ['module' => 'CentralWarehouse', 'label' => 'Stok Min/Maks & Titik Pesan Ulang', 'mode' => 'cloud', 'down' => true, 'manage' => 'supply.minmax.manage', 'list' => ['outlet_id', 'item_id', 'min_qty', 'reorder_point', 'max_qty'], 'fields' => [
         'outlet_id' => $ref('Outlet (kosong = Gudang Pusat)', '@outlets', 'name', false), 'item_id' => $ref('Barang', 'items'), 'min_qty' => $n('Stok minimum'), 'reorder_point' => $n('Titik pesan ulang'), 'max_qty' => $n('Stok maksimum', true),
     ]],
-    'distributions' => ['module' => 'CentralWarehouse', 'label' => 'Distribusi dari Gudang Pusat', 'mode' => 'cloud', 'down' => true, 'up' => true, 'readonly' => true, 'list' => ['dist_no', 'outlet_id', 'item_id', 'qty', 'status'], 'fields' => [
+    'distributions' => ['priority' => 3, 'conflict' => 'latest', 'module' => 'CentralWarehouse', 'label' => 'Distribusi dari Gudang Pusat', 'mode' => 'cloud', 'down' => true, 'up' => true, 'readonly' => true, 'list' => ['dist_no', 'outlet_id', 'item_id', 'qty', 'status'], 'fields' => [
         'dist_no' => $t('No. distribusi', true), 'outlet_id' => $ref('Outlet tujuan', '@outlets'), 'item_id' => $ref('Barang', 'items'),
         'qty' => $n('Jumlah', true), 'batch_no' => $t('No. batch', true), 'expiry' => $d('Kedaluwarsa', true),
         // Spec Gudang Pusat K8: Disiapkan → Dalam perjalanan (kurir + resi) → Diterima / Diterima dengan selisih → Selisih selesai.
@@ -91,7 +91,7 @@ return [
         'diff_note' => $t('Catatan selisih'), 'request_id' => $t('Permintaan outlet'), 'transfer_no' => $t('No. mutasi transfer'), 'resolution' => $t('Penyelesaian selisih'),
     ]],
     // Spec Gudang Pusat §4.4: transfer antar outlet lewat pusat, satu nomor mutasi.
-    'stock_transfers' => ['module' => 'CentralWarehouse', 'label' => 'Transfer Antar Outlet', 'mode' => 'both', 'down' => true, 'up' => true, 'readonly' => true, 'hidden' => true, 'list' => ['transfer_no', 'outlet_id', 'to_outlet_id', 'item_id', 'qty', 'status'], 'fields' => [
+    'stock_transfers' => ['priority' => 3, 'conflict' => 'latest', 'module' => 'CentralWarehouse', 'label' => 'Transfer Antar Outlet', 'mode' => 'both', 'down' => true, 'up' => true, 'readonly' => true, 'hidden' => true, 'list' => ['transfer_no', 'outlet_id', 'to_outlet_id', 'item_id', 'qty', 'status'], 'fields' => [
         'transfer_no' => $t('No. mutasi', true), 'outlet_id' => $ref('Outlet asal', '@outlets'), 'to_outlet_id' => $ref('Outlet tujuan', '@outlets'), 'item_id' => $ref('Barang', 'items'), 'qty' => $m('Jumlah', true),
         'status' => $s('Status', ['requested' => 'Diajukan', 'approved' => 'Disetujui', 'to_central' => 'Dikirim ke pusat', 'at_central' => 'Diterima pusat', 'to_target' => 'Dikirim ke tujuan', 'done' => 'Diterima tujuan', 'rejected' => 'Ditolak']),
         'batches' => $x('Batch dikirim (JSON)'), 'requested_by' => $t('Diajukan oleh'), 'approved_by' => $t('Disetujui oleh'), 'notes' => $x('Catatan'),
@@ -147,7 +147,7 @@ return [
         'issued_on' => $d('Tanggal terbit'), 'expires_on' => $d('Tanggal habis', true), 'file' => $f('Berkas'),
     ]],
     // Spec Integrasi K5/PT-4: jadwal dokter diisi Admin Outlet di server lokal untuk outletnya, lalu sinkron naik ke cloud (booking online).
-    'doctor_schedules' => ['module' => 'Registration', 'label' => 'Jadwal Praktik Dokter & Kuota', 'mode' => 'both', 'up' => true, 'manage' => 'schedules.manage', 'owner' => 'Admin Outlet', 'list' => ['outlet_id', 'doctor_id', 'poli', 'weekday', 'start_time', 'quota_online', 'quota_walkin'], 'fields' => [
+    'doctor_schedules' => ['priority' => 2, 'conflict' => 'latest', 'module' => 'Registration', 'label' => 'Jadwal Praktik Dokter & Kuota', 'mode' => 'both', 'up' => true, 'manage' => 'schedules.manage', 'owner' => 'Admin Outlet', 'list' => ['outlet_id', 'doctor_id', 'poli', 'weekday', 'start_time', 'quota_online', 'quota_walkin'], 'fields' => [
         'outlet_id' => $ref('Outlet', '@outlets'), 'doctor_id' => $ref('Dokter (akun)', '@users') + ['where' => ['role' => 'doctor']], 'doctor_name' => $t('Nama tampilan dokter (otomatis dari akun bila kosong)', false), 'poli' => $s('Poli', ['umum' => 'Poli Umum', 'gigi' => 'Poli Gigi', 'kia' => 'KIA', 'kecantikan' => 'Poli Kecantikan', 'igd' => 'IGD']), 'weekday' => $s('Hari', ['1' => 'Senin', '2' => 'Selasa', '3' => 'Rabu', '4' => 'Kamis', '5' => 'Jumat', '6' => 'Sabtu', '7' => 'Minggu']),
         'start_time' => $t('Mulai (HH:MM)', true), 'end_time' => $t('Selesai (HH:MM)', true), 'quota_online' => $n('Kuota booking online', true), 'quota_walkin' => $n('Kuota datang langsung'),
     ]],
@@ -195,7 +195,7 @@ return [
         'date' => $d('Tanggal', true), 'item_id' => $ref('Barang', 'items'), 'batch_no' => $t('No. batch', true), 'system_qty' => $n('Stok sistem', true), 'actual_qty' => $n('Stok fisik', true), 'applied' => $b('Sudah diterapkan ke stok'), 'notes' => $x('Catatan'),
         'status' => $s('Status', ['pending' => 'Menunggu persetujuan', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'], false), 'requested_by' => $t('Diajukan oleh'), 'approved_by' => $t('Disetujui oleh'),
     ]],
-    'stock_requests' => ['module' => 'Inventory', 'label' => 'Permintaan ke Gudang Pusat', 'mode' => 'both', 'up' => true, 'down' => true, 'list' => ['item_id', 'qty', 'status'], 'fields' => [
+    'stock_requests' => ['priority' => 3, 'conflict' => 'latest', 'module' => 'Inventory', 'label' => 'Permintaan ke Gudang Pusat', 'mode' => 'both', 'up' => true, 'down' => true, 'list' => ['item_id', 'qty', 'status'], 'fields' => [
         'item_id' => $ref('Barang', 'items'), 'qty' => $n('Jumlah', true), 'status' => $s('Status', ['requested' => 'Diminta', 'partial' => 'Sebagian (sisa menunggu stok)', 'fulfilled' => 'Dipenuhi', 'rejected' => 'Ditolak', 'cancelled' => 'Batal']), 'notes' => $x('Catatan'),
         'fulfilled_qty' => $m('Jumlah terkirim'), 'reject_reason' => $t('Alasan ditolak'),
     ]],
@@ -206,7 +206,7 @@ return [
         'code' => $t('Kode', true), 'name' => $t('Nama faskes', true), 'type' => $s('Jenis', ['rs' => 'Rumah sakit', 'klinik' => 'Klinik utama / spesialis', 'puskesmas' => 'Puskesmas', 'lab' => 'Laboratorium']),
         'bpjs_code' => $t('Kode faskes BPJS'), 'address' => $x('Alamat'), 'phone' => $t('Telepon'),
     ]],
-    'rooms' => ['module' => 'Inpatient', 'label' => 'Kamar', 'mode' => 'local', 'manage' => 'rooms.manage', 'owner' => 'Admin Outlet', 'up' => true, 'list' => ['code', 'name', 'class', 'rate_per_night', 'status'], 'fields' => [
+    'rooms' => ['priority' => 3, 'conflict' => 'owner', 'module' => 'Inpatient', 'label' => 'Kamar', 'mode' => 'local', 'manage' => 'rooms.manage', 'owner' => 'Admin Outlet', 'up' => true, 'list' => ['code', 'name', 'class', 'rate_per_night', 'status'], 'fields' => [
         'code' => $t('Kode', true), 'name' => $t('Nama kamar', true), 'class' => $s('Kelas', ['vip' => 'VIP', 'kelas1' => 'Kelas 1', 'kelas2' => 'Kelas 2', 'kelas3' => 'Kelas 3']),
         'rate_per_night' => $m('Tarif per malam', true), 'facilities' => $x('Fasilitas (AC, TV, kamar mandi dalam...)'),
         'status' => $s('Status', ['available' => 'Siap', 'occupied' => 'Terisi', 'cleaning' => 'Perlu dibersihkan', 'maintenance' => 'Perawatan']),
@@ -258,11 +258,11 @@ return [
         'patient_id' => $ref('Pasien', '@patients'), 'package_id' => $ref('Paket', 'packages'), 'sold_at' => $d('Tgl jual', true), 'sessions_total' => $n('Total sesi', true), 'sessions_used' => $n('Sesi terpakai'),
         'expires_on' => $d('Kedaluwarsa'), 'status' => $s('Status', ['aktif' => 'Aktif', 'habis' => 'Habis', 'kedaluwarsa' => 'Kedaluwarsa']),
     ]],
-    'doctor_fees' => ['module' => 'DoctorFees', 'label' => 'Fee Dokter (otomatis dari tindakan)', 'mode' => 'both', 'up' => true, 'readonly' => true, 'list' => ['doctor_name', 'invoice_number', 'item_description', 'amount', 'status'], 'fields' => [
+    'doctor_fees' => ['priority' => 3, 'conflict' => 'owner', 'module' => 'DoctorFees', 'label' => 'Fee Dokter (otomatis dari tindakan)', 'mode' => 'both', 'up' => true, 'readonly' => true, 'list' => ['doctor_name', 'invoice_number', 'item_description', 'amount', 'status'], 'fields' => [
         'doctor_id' => $t('ID dokter'), 'doctor_name' => $t('Dokter'), 'invoice_number' => $t('No. tagihan'), 'item_description' => $t('Tindakan'), 'amount' => $m('Fee'),
         'status' => $s('Status', ['unpaid' => 'Belum dibayar', 'paid' => 'Sudah dibayar', 'batal' => 'Batal']), 'payslip_id' => $t('Slip gaji'),
     ]],
-    'stock_returns' => ['module' => 'Inventory', 'label' => 'Retur ke Gudang Pusat', 'mode' => 'both', 'up' => true, 'readonly' => true, 'list' => ['item_id', 'batch_no', 'qty', 'reason', 'status'], 'fields' => [
+    'stock_returns' => ['priority' => 3, 'conflict' => 'latest', 'module' => 'Inventory', 'label' => 'Retur ke Gudang Pusat', 'mode' => 'both', 'up' => true, 'readonly' => true, 'list' => ['item_id', 'batch_no', 'qty', 'reason', 'status'], 'fields' => [
         'item_id' => $ref('Barang', 'items'), 'batch_no' => $t('Batch'), 'qty' => $n('Jumlah'), 'reason' => $t('Alasan'), 'status' => $s('Status', ['returned' => 'Dikirim ke pusat', 'received_by_central' => 'Diterima pusat', 'quarantine' => 'Karantina', 'restocked' => 'Masuk stok', 'to_supplier' => 'Diajukan retur supplier', 'to_disposal' => 'Diajukan musnah']),
     ]],
     'attendance_logs' => ['module' => 'Attendance', 'label' => 'Absensi', 'mode' => 'both', 'up' => true, 'readonly' => true, 'list' => ['user_name', 'work_date', 'check_in', 'check_out', 'method'], 'fields' => [

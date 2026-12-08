@@ -26,6 +26,8 @@ Route::middleware(['auth', 'can:registration.view'])->group(function () {
     Route::post('/referrals/{referral}/bpjs', [ReferralController::class, 'bpjs'])->name('referrals.bpjs');
     Route::post('/referrals/{referral}/register', [ReferralController::class, 'registerInternal'])->name('referrals.register');
 
+    Route::get('/patients-duplicates', [\App\Modules\Registration\Http\DuplicateController::class, 'index'])->name('patients.duplicates');
+    Route::post('/patients-duplicates/{id}', [\App\Modules\Registration\Http\DuplicateController::class, 'decide'])->name('patients.duplicates.decide');
     Route::get('/patients', [PatientController::class, 'index'])->name('patients.index');
     Route::get('/patients/create', [PatientController::class, 'create'])->name('patients.create');
     Route::post('/patients', [PatientController::class, 'store'])->name('patients.store');

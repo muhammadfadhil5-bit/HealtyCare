@@ -40,4 +40,9 @@
 @if($outlet->status === 'pending')
     <form method="POST" action="{{ route('outlets.token', $outlet) }}" class="mt-4">@csrf<button class="border rounded-lg px-3 py-1.5 text-sm btn">Buat ulang token aktivasi</button></form>
 @endif
+@if($outlet->activated_at)
+    <form method="POST" action="{{ route('outlets.revoke-sync', $outlet) }}" class="mt-4" onsubmit="return confirm('Cabut token server outlet ini? Server lama langsung terputus dari pusat.')">@csrf
+        <button class="btn btn-sm btn-error btn-outline">Cabut token server & terbitkan token baru</button>
+        <span class="text-xs text-base-content/60 ml-2">{{ $outlet->sync_key_hash ? 'Token server aktif.' : 'Token server dicabut — menunggu server baru diaktivasi.' }}</span></form>
+@endif
 @endsection

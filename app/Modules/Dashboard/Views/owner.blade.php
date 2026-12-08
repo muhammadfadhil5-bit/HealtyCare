@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Dashboard Owner')
 @section('content')
+<x-sync-warning />
 <x-handoff-alert />
 @php
     $rp = fn ($n) => 'Rp'.number_format((float) $n, 0, ',', '.');

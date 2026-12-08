@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Outlet')
 @section('content')
-<x-page-header title="Outlet" :subtitle="$outlets->count().' outlet terdaftar · '.$outlets->where('status', 'active')->count().' aktif · '.$outlets->where('status', 'pending')->count().' menunggu aktivasi'"><a href="{{ route('billing.tariffs') }}" class="btn btn-outline btn-sm">Tarif layanan</a><a href="{{ route('outlets.create') }}" class="btn btn-primary btn-sm">Buat outlet</a></x-page-header>
+<x-page-header title="Outlet" :subtitle="$outlets->count().' outlet terdaftar · '.$outlets->where('status', 'active')->count().' aktif · '.$outlets->where('status', 'pending')->count().' menunggu aktivasi'"><a href="{{ route('sync.monitor') }}" class="btn btn-outline btn-sm">Monitoring sinkronisasi</a><a href="{{ route('billing.tariffs') }}" class="btn btn-outline btn-sm">Tarif layanan</a><a href="{{ route('outlets.create') }}" class="btn btn-primary btn-sm">Buat outlet</a></x-page-header>
 <div class="table-wrap rounded-xl bg-base-100 shadow">
     <table class="table table-zebra text-sm">
         <thead><tr><th class="p-3">Kode</th><th>Nama</th><th>Klasifikasi</th><th>Layanan</th><th>Status</th><th>Terakhir terhubung</th></tr></thead>

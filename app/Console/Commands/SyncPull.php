@@ -25,28 +25,44 @@ class SyncPull extends Command
             return self::SUCCESS;
         }
 
-        $last = DB::table('counters')->where('key', 'pull:last')->value('value');
-        $since = (! $this->option('full') && $last) ? now()->setTimestamp((int) $last)->subMinute()->toIso8601String() : null;
-
+        // §7.4: tarik per halaman memakai cursor sampai habis.
+        $cursor = $this->option('full') ? 0 : (int) (DB::table('counters')->where('key', 'pull:cursor')->value('value') ?? 0);
         Cache::put('erp.syncing.'.$outlet->id, true, now()->addMinute());
-        try {
-            $res = Http::withHeaders(['X-Outlet-Key' => $outlet->sync_key, 'X-App-Version' => config('erp.version')])->acceptJson()->timeout(60)->get("$cloud/api/sync/pull", array_filter(['since' => $since]));
-        } catch (\Throwable) {
-            Cache::forget('erp.syncing.'.$outlet->id);
-            Cache::put('erp.cloud-online.'.$outlet->id, false, now()->addSeconds(20));
-            $this->warn('Cloud tidak terjangkau. Dicoba lagi nanti.');
-            return self::SUCCESS;
+        $n = 0;
+        for ($page = 0; $page < 200; $page++) {
+            try {
+                $res = Http::withHeaders(['X-Outlet-Key' => $outlet->sync_key, 'X-App-Version' => config('erp.version')])->acceptJson()->timeout(60)->get("$cloud/api/sync/pull", ['cursor' => $cursor]);
+            } catch (\Throwable) {
+                Cache::forget('erp.syncing.'.$outlet->id);
+                Cache::put('erp.cloud-online.'.$outlet->id, false, now()->addSeconds(20));
+                $this->warn('Cloud tidak terjangkau. Dicoba lagi nanti.');
+                return self::SUCCESS;
+            }
+            if (! $res->successful()) {
+                Cache::forget('erp.syncing.'.$outlet->id);
+                Cache::put('erp.cloud-online.'.$outlet->id, false, now()->addSeconds(20));
+                $this->error($res->status() === 401 ? 'Server outlet tidak dikenali. Hubungi IT untuk token baru.' : 'Gagal: HTTP '.$res->status());
+                return self::FAILURE;
+            }
+            $n += $this->applyTables($res->json('tables', []), $outlet);
+            $cursor = (int) $res->json('cursor', $cursor);
+            DB::table('counters')->updateOrInsert(['key' => 'pull:cursor'], ['value' => $cursor]);
+            if (! $res->json('more')) {
+                break;
+            }
         }
         Cache::forget('erp.syncing.'.$outlet->id);
-        if (! $res->successful()) {
-            Cache::put('erp.cloud-online.'.$outlet->id, false, now()->addSeconds(20));
-            $this->error('Gagal: HTTP '.$res->status());
-            return self::FAILURE;
-        }
+        Cache::put('erp.cloud-online.'.$outlet->id, true, now()->addSeconds(20));
+        $this->info("$n record master diterapkan.");
 
+        return self::SUCCESS;
+    }
+
+    private function applyTables(array $tables, Outlet $outlet): int
+    {
         $n = 0;
-        foreach ($res->json('tables', []) as $table => $rows) {
-            if (! in_array($table, DownTables::all(), true) || ! Schema::hasTable($table)) {
+        foreach ($tables as $table => $rows) {
+            if (! in_array($table, array_merge(DownTables::all(), ['patients']), true) || ! Schema::hasTable($table)) {
                 continue;
             }
             $cols = array_flip(Schema::getColumnListing($table));
@@ -118,14 +134,14 @@ class SyncPull extends Command
                     $n++;
                     continue;
                 }
+                if (\App\Core\Sync\SyncRules::for($table)['conflict'] === 'latest' && DB::table('sync_outbox')->where('entity', $table)->where('entity_id', (string) $row['id'])->where('status', 'pending')->exists()) {
+                    continue;   // §8: perubahan lokal yang belum terkirim akan naik dan dibandingkan di cloud
+                }
                 DB::table($table)->updateOrInsert(['id' => $row['id']], $data);   // lewati Syncable: bukan perubahan lokal
                 $n++;
             }
         }
-        DB::table('counters')->updateOrInsert(['key' => 'pull:last'], ['value' => now()->timestamp]);
-        Cache::put('erp.cloud-online.'.$outlet->id, true, now()->addSeconds(20));
-        $this->info("$n record master diterapkan.");
 
-        return self::SUCCESS;
+        return $n;
     }
 }

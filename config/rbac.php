@@ -1,6 +1,6 @@
 <?php
 
-$all = ['dashboard.view', 'outlets.manage', 'users.manage', 'satusehat.view', 'satusehat.retry', 'booking.view', 'registration.view', 'emr.view', 'billing.view', 'billing.void', 'tariffs.manage',
+$all = ['dashboard.view', 'sync.monitor', 'sync.conflicts', 'outlets.manage', 'users.manage', 'satusehat.view', 'satusehat.retry', 'booking.view', 'registration.view', 'emr.view', 'billing.view', 'billing.void', 'tariffs.manage',
     'inpatient.view', 'lab.view', 'radiology.view', 'pharmacy.view', 'inventory.view', 'dental.view', 'aesthetic.view', 'kia.view', 'igd.view', 'pos.view', 'housekeeping.view',
     'masterdata.view', 'insurance.view', 'procurement.view', 'warehouse.view', 'finance.view', 'hr.view', 'marketing.view', 'ga.view', 'bi.view', 'audit.view', 'attendance.view', 'dashboard.owner.view', 'dashboard.owner.finance',
     // Spec Role Manajemen §5
@@ -39,7 +39,7 @@ return [
 
     'roles' => [
         'owner'      => ['*'],
-        'outlet_admin' => ['dashboard.view', 'inpatient.view', 'housekeeping.view', 'registration.view', 'booking.view', 'billing.view', 'billing.void', 'inventory.view', 'pos.view', 'attendance.view', 'audit.view', 'users.manage', 'outlets.operational', 'hr.team.approve', 'inventory.opname.approve', 'rooms.manage', 'schedules.manage'],
+        'outlet_admin' => ['dashboard.view', 'inpatient.view', 'housekeeping.view', 'registration.view', 'booking.view', 'billing.view', 'billing.void', 'inventory.view', 'pos.view', 'attendance.view', 'audit.view', 'users.manage', 'outlets.operational', 'hr.team.approve', 'inventory.opname.approve', 'rooms.manage', 'schedules.manage', 'sync.monitor'],
         'finance'    => ['dashboard.view', 'dashboard.owner.view', 'dashboard.owner.finance', 'billing.view', 'billing.void', 'tariffs.approve', 'finance.view', 'finance.manage', 'insurance.view', 'procurement.view', 'bi.view', 'attendance.view', 'hr.salary.view', 'hr.payroll.approve', 'hr.payroll.pay', 'hr.rules.approve', 'procurement.approve.finance', 'warehouse.view', 'warehouse.opname.approve', 'warehouse.adjust.approve', 'packages.approve', 'assets.confirm', 'fees.verify', 'reconcile.view', 'insurers.manage'],
         // Spec Dashboard Owner: Marketing melihat omzet, kunjungan, penjamin, layanan, obat; tanpa laba, kas, piutang, fee.
         'marketing'  => ['dashboard.view', 'dashboard.owner.view', 'marketing.view', 'booking.view', 'attendance.view', 'packages.manage'],

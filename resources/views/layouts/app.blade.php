@@ -26,7 +26,7 @@
                 @if($connectionStatus['syncing'])
                     <span class="badge badge-info gap-2"><span class="loading loading-spinner loading-xs"></span>Menyinkronkan</span>
                 @elseif($connectionStatus['online'])
-                    <span class="badge badge-success">Online</span>
+                    <span class="badge badge-success">{{ $connectionStatus['label'] ?? 'Online' }}</span>
                 @else
                     <span class="badge badge-warning">Offline{{ $connectionStatus['pending'] ? ' · '.$connectionStatus['pending'].' menunggu' : '' }}</span>
                 @endif
@@ -62,7 +62,7 @@
                     @if($connectionStatus['syncing'])
                         <span class="erp-status erp-status-info"><span class="loading loading-spinner loading-xs"></span>Menyinkronkan</span>
                     @elseif($connectionStatus['online'])
-                        <span class="erp-status erp-status-ok"><span class="erp-status-dot"></span>Online</span>
+                        <span class="erp-status erp-status-ok" @if(($connectionStatus['mode'] ?? '') === 'periodic') title="Koneksi realtime terputus. Sinkron berjalan setiap 1 menit." @endif><span class="erp-status-dot"></span>{{ $connectionStatus['label'] ?? 'Online' }}</span>
                         @if($connectionStatus['pending'])<span class="erp-status erp-status-warn ml-1">{{ $connectionStatus['pending'] }} menunggu</span>@endif
                     @else
                         <span class="erp-status erp-status-warn"><span class="erp-status-dot"></span>Offline{{ $connectionStatus['pending'] ? ' · '.$connectionStatus['pending'].' menunggu' : '' }}</span>

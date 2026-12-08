@@ -35,7 +35,7 @@ class ConnectionStatus
         try {
             $online = Cache::remember($cacheKey, now()->addSeconds(20), function () use ($outlet) {
                 try {
-                    return Http::withHeaders(['X-Outlet-Key' => $outlet->sync_key])
+                    return Http::withHeaders(['X-Outlet-Key' => $outlet->sync_key, 'X-App-Version' => config('erp.version')])
                         ->acceptJson()->timeout(2)->get(rtrim(config('erp.cloud_url'), '/').'/api/sync/ping')->successful();
                 } catch (\Throwable) {
                     return false;
@@ -43,13 +43,22 @@ class ConnectionStatus
             });
         } catch (\Throwable) {
             try {
-                $online = Http::withHeaders(['X-Outlet-Key' => $outlet->sync_key])
+                $online = Http::withHeaders(['X-Outlet-Key' => $outlet->sync_key, 'X-App-Version' => config('erp.version')])
                     ->acceptJson()->timeout(2)->get(rtrim(config('erp.cloud_url'), '/').'/api/sync/ping')->successful();
             } catch (\Throwable) {
                 $online = false;
             }
         }
 
-        return ['online' => $online, 'syncing' => $syncing, 'pending' => $pending];
+        // Spec Sinkronisasi §12: Online (realtime) = WebSocket tersambung; Online (berkala) = HTTP tiap 1 menit.
+        try {
+            $realtime = $online && Cache::get('erp.ws-connected.'.$outlet->id, false);
+        } catch (\Throwable) {
+            $realtime = false;
+        }
+        $mode = ! $online ? 'offline' : ($realtime ? 'realtime' : 'periodic');
+
+        return ['online' => $online, 'syncing' => $syncing, 'pending' => $pending, 'mode' => $mode,
+            'label' => ['realtime' => 'Online (realtime)', 'periodic' => 'Online (berkala)', 'offline' => 'Offline'][$mode]];
     }
 }

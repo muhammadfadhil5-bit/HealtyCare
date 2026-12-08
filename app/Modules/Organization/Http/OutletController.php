@@ -100,4 +100,23 @@ class OutletController extends Controller
 
         return back()->with('token', $token)->with('status', 'Token baru dibuat.');
     }
+
+    /**
+     * Spec Sinkronisasi §13/§15: IT mencabut token server outlet dan menerbitkan token aktivasi baru.
+     * Koneksi yang memakai token lama langsung diputus; kiriman berikutnya ditolak 401.
+     */
+    public function revokeSync(\Illuminate\Http\Request $request, Outlet $outlet)
+    {
+        $token = Str::random(40);
+        $outlet->forceFill(['sync_key_hash' => null, 'activation_token_hash' => Outlet::hashToken($token)])->save();
+        \Illuminate\Support\Facades\DB::table('audit_logs')->insert(['sync_uuid' => (string) Str::uuid(), 'user_id' => $request->user()->id, 'outlet_id' => $outlet->id,
+            'entity' => 'outlets', 'entity_id' => $outlet->id, 'action' => 'sync_token_revoked', 'changes' => json_encode(['by' => $request->user()->name]), 'category' => 'security', 'created_at' => now()]);
+        try {
+            event(new \App\Events\OutletSync($outlet->id, 'sync.revoked', ['message' => 'Server outlet tidak dikenali. Hubungi IT untuk token baru.']));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return back()->with('token', $token)->with('status', 'Token server lama dicabut. Pasang token aktivasi baru ini di server pengganti (erp:install-outlet).');
+    }
 }

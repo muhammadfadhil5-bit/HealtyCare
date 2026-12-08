@@ -41,7 +41,7 @@ trait Auditable
         ];
         DB::table('audit_logs')->insert($row);
         if (config('erp.mode') === 'local' && $row['outlet_id']) {
-            DB::table('sync_outbox')->insert(['entity' => 'audit_logs', 'entity_id' => $row['sync_uuid'], 'version' => 1, 'payload' => json_encode($row), 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
+            \App\Core\Sync\Outbox::add('audit_logs', $row['sync_uuid'], 1, $row);
         }
     }
 }

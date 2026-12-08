@@ -17,11 +17,8 @@ class EncounterPublisher
         $visit->loadMissing('patient');
         $doctor = \App\Models\User::find($c->doctor_id);
 
-        DB::table('sync_outbox')->insert([
-            'entity' => 'encounters',
-            'entity_id' => $visit->id,
-            'version' => max(1, (int) $c->version),
-            'payload' => json_encode([
+        \App\Core\Sync\Outbox::add('encounters', (string) $visit->id, max(1, (int) $c->version), [
+                'outlet_id' => $visit->outlet_id,
                 'id' => $visit->id,
                 'status' => 'finished',
                 'class' => $visit->poli === 'igd' ? 'EMER' : 'AMB',
@@ -33,10 +30,6 @@ class EncounterPublisher
                 'practitioner_ihs' => $doctor?->ihs_number,
                 'visit_date' => $visit->visit_date->toDateString(),
                 'diagnoses' => collect($c->diagnoses ?? [])->map(fn ($d) => ['icd10' => $d['icd10'], 'name' => $d['name'] ?? $d['icd10']])->values()->all(),
-            ], JSON_UNESCAPED_UNICODE),
-            'status' => 'pending',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+            ]);
     }
 }

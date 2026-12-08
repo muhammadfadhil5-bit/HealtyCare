@@ -3,7 +3,8 @@
 @section('content')
 <div class="flex items-center justify-between mb-4">
     <h1 class="text-2xl font-semibold">Pasien</h1>
-    <a href="{{ route('patients.create') }}" class="bg-primary text-base-100 rounded-lg px-4 py-2 text-sm btn btn-primary">+ Pasien baru</a>
+    <div class="flex gap-2"><a href="{{ route('patients.duplicates') }}" class="btn">Calon pasien ganda</a>
+    <a href="{{ route('patients.create') }}" class="bg-primary text-base-100 rounded-lg px-4 py-2 text-sm btn btn-primary">+ Pasien baru</a></div>
 </div>
 <form method="GET" class="mb-4 erp-search"><input name="q" value="{{ $q }}" placeholder="Cari nama, No. RM, NIK, atau telepon" class="input input-bordered w-full max-w-md"><button class="btn btn-primary">Cari</button></form>
 <div class="bg-base-100 rounded-xl shadow overflow-x-auto"><table class="w-full text-sm table">

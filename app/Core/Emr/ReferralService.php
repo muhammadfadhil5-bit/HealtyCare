@@ -110,7 +110,7 @@ class ReferralService
         }
         $internal = $d['kind'] === 'internal';
         $r = Referral::create(['outlet_id' => $visit->outlet_id, 'visit_id' => $visit->id, 'patient_id' => $visit->patient_id, 'doctor_id' => $c->doctor_id,
-            'number' => 'RJ/'.now()->format('ymd').'/'.str_pad((string) CurrentOutlet::next('rj:'.$visit->outlet_id.':'.now()->format('ymd')), 4, '0', STR_PAD_LEFT),
+            'number' => \App\Core\Sync\DocNumber::next('RJ', $visit->outlet_id, 'referrals', 'number'),
             'kind' => $d['kind'], 'facility_id' => $internal ? null : $d['facility_id'], 'facility_name' => $internal ? null : $d['to'],
             'specialty' => $internal ? $d['target_poli'] : $d['specialty'], 'dx' => $internal ? null : self::parseDx($d['dx']), 'reason' => $d['reason'],
             'findings' => $internal ? null : $d['findings'], 'therapy' => $internal ? null : $d['therapy'], 'urgency' => $internal ? null : $d['urgency'],

@@ -3,13 +3,14 @@
 namespace App\Modules\Organization\Http;
 
 use App\Models\Outlet;
-use App\Models\SatusehatSubmission;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
 
 class SyncController extends Controller
 {
+    public const MSG_TOKEN = 'Server outlet tidak dikenali. Hubungi IT untuk token baru.';
+
     private function outlet(Request $request): ?Outlet
     {
         $key = $request->header('X-Outlet-Key');
@@ -17,145 +18,133 @@ class SyncController extends Controller
         return $key ? Outlet::where('sync_key_hash', Outlet::hashToken($key))->where('status', 'active')->first() : null;
     }
 
-    public function ping(Request $request)
+    /** §13/§16: token salah atau sudah dicabut → 401 dan tercatat di audit. */
+    private function authed(Request $request): Outlet
     {
         $outlet = $this->outlet($request);
-        abort_unless($outlet, 401);
-        $outlet->update(['last_seen_at' => now()]);
+        if (! $outlet) {
+            \App\Core\Sync\SyncGateway::audit(null, 'sync_auth_failed', 'outlets', (string) ($request->header('X-Outlet-Id') ?? '-'), ['path' => $request->path()]);
+            abort(response()->json(['message' => self::MSG_TOKEN], 401));
+        }
+
+        return $outlet;
+    }
+
+    private function stats(Request $request): array
+    {
+        return (array) $request->input('stats', []) + ['app_version' => $request->header('X-App-Version'), 'transport' => $request->header('X-Sync-Transport', 'periodic')];
+    }
+
+    public function ping(Request $request)
+    {
+        $outlet = $this->authed($request);
+        \App\Core\Sync\SyncGateway::recordState($outlet, array_filter(['app_version' => $request->header('X-App-Version'), 'transport' => $request->header('X-Sync-Transport')]));
 
         return response()->json(['ok' => true, 'time' => now()->toIso8601String()]);
     }
 
-    /** Outlet menarik data master (tarif, obat, aturan cover, distribusi untuk outlet itu) yang berubah sejak waktu tertentu. */
+    /** §7.4: outlet menarik perubahan sejak cursor, per halaman sampai habis. Outlet juga meng-ack cursor terakhir. */
     public function pull(Request $request)
     {
-        $outlet = $this->outlet($request);
-        abort_unless($outlet, 401);
-        $since = $request->query('since') ? \Illuminate\Support\Carbon::parse($request->query('since')) : null;
-
-        $out = [];
-        foreach (\App\Core\Sync\DownTables::all() as $table) {
-            if ($table === 'users') {
-                $out['users'] = DB::table('users')->where('account_type', 'OUTLET')->where('outlet_id', $outlet->id)->orderBy('updated_at')->get()->map(fn ($r) => (array) $r)->all();
-                continue;
-            }
-            if ($table === 'password_reset_audits') {
-                $out['password_reset_audits'] = DB::table('password_reset_audits')
-                    ->join('users', 'users.id', '=', 'password_reset_audits.user_id')
-                    ->where('users.account_type', 'OUTLET')->where('users.outlet_id', $outlet->id)
-                    ->select('password_reset_audits.*')->get()->map(fn ($r) => (array) $r)->all();
-                continue;
-            }
-            $q = DB::table($table)->orderBy('updated_at')->limit(1000);
-            if ($since) {
-                $q->where('updated_at', '>', $since);
-            }
-            if (\Illuminate\Support\Facades\Schema::hasColumn($table, 'outlet_id')) {
-                $q->where(fn ($w) => $w->whereNull('outlet_id')->orWhere('outlet_id', $outlet->id));
-            }
-            $out[$table] = $q->get()->map(fn ($r) => (array) $r)->all();
-        }
+        $outlet = $this->authed($request);
+        \App\Core\Sync\ChangeLog::capture();
+        $cursor = (int) $request->query('cursor', 0);
+        $page = \App\Core\Sync\ChangeLog::page($outlet->id, $cursor);
+        \App\Core\Sync\SyncGateway::state($outlet);
+        DB::table('outlet_sync_state')->where('outlet_id', $outlet->id)->update(['cursor' => $cursor, 'updated_at' => now()]);
         $outlet->update(['last_seen_at' => now()]);
 
-        return response()->json(['time' => now()->toIso8601String(), 'tables' => $out]);
+        return response()->json(['time' => now()->toIso8601String()] + $page);
     }
 
-    /** Menerima batch dari sync_outbox lokal. Idempotent: (outlet, entity, id, version) unik. */
+    /** §6.3: menerima batch outbox lokal; setiap data dibalas ack. Idempotent: (outlet, entity, id, version) unik. */
     public function push(Request $request)
     {
-        $outlet = $this->outlet($request);
-        abort_unless($outlet, 401);
-
+        $outlet = $this->authed($request);
         $records = $request->validate([
-            'records' => 'required|array|max:200',
+            'records' => 'present|array|max:'.max(200, (int) config('sync.batch_records')),
             'records.*.entity' => 'required|string',
             'records.*.entity_id' => 'required|string',
             'records.*.version' => 'required|integer',
+            'records.*.seq' => 'nullable|integer',
             'records.*.payload' => 'required|array',
         ])['records'];
-        // Spec Integrasi §8: terakhir sinkron per jenis data + "data lengkap sampai" saat antrean outlet kosong.
-        \App\Core\Integration\IntegrationService::recordPush($outlet, array_column($records, 'entity'), $request->has('outbox_pending') ? (int) $request->input('outbox_pending') : 0);
-
-        $accepted = [];
-        DB::transaction(function () use ($records, $outlet, &$accepted) {
-            foreach ($records as $r) {
-                $inserted = DB::table('sync_inbox')->insertOrIgnore([
-                    'outlet_id' => $outlet->id,
-                    'entity' => $r['entity'],
-                    'entity_id' => $r['entity_id'],
-                    'version' => $r['version'],
-                    'payload' => json_encode($r['payload']),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-                $accepted[] = ['entity' => $r['entity'], 'entity_id' => $r['entity_id'], 'version' => $r['version']];
-
-                try {
-                    if ($r['entity'] === 'password_reset_audits' && (string) ($r['payload']['outlet_id'] ?? $outlet->id) === (string) $outlet->id) {
-                        $audit = $r['payload'];
-                        $target = DB::table('users')->where('sync_uuid', $audit['user_sync_uuid'] ?? '')->first();
-                        $actor = DB::table('users')->where('sync_uuid', $audit['actor_sync_uuid'] ?? '')->first();
-                        if ($target) {
-                            $audit['user_id'] = $target->id;
-                            $audit['actor_id'] = $actor?->id;
-                            unset($audit['id'], $audit['outlet_id']);
-                            DB::table('password_reset_audits')->insertOrIgnore($audit);
-                        }
-                    } elseif ($r['entity'] === 'audit_logs' && (string) ($r['payload']['outlet_id'] ?? '') === (string) $outlet->id) {
-                        $audit = $r['payload'];
-                        $actor = DB::table('users')->where('sync_uuid', $audit['actor_sync_uuid'] ?? '')->first();
-                        if ($actor) {
-                            $audit['user_id'] = $actor->id;
-                            unset($audit['id']);
-                            DB::table('audit_logs')->insertOrIgnore($audit);
-                        }
-                    } elseif ($r['entity'] === 'users' && ($r['payload']['account_type'] ?? 'OUTLET') === 'OUTLET' && ($r['payload']['outlet_id'] ?? null) === $outlet->id) {
-                        $existingUser = DB::table('users')->where('sync_uuid', $r['payload']['sync_uuid'] ?? '')->first()
-                            ?? DB::table('users')->where('email', $r['payload']['email'] ?? '')->first();
-                        if ($existingUser && ($existingUser->password_changed_at ?? null) && ($r['payload']['password_changed_at'] ?? null) && $existingUser->password_changed_at >= $r['payload']['password_changed_at']) {
-                            $r['payload']['password'] = $existingUser->password;
-                            $r['payload']['password_changed_at'] = $existingUser->password_changed_at;
-                            $r['payload']['must_change_password'] = $existingUser->must_change_password;
-                            $r['payload']['failed_login_attempts'] = $existingUser->failed_login_attempts;
-                            $r['payload']['is_locked'] = $existingUser->is_locked;
-                        }
-                        $columns = array_flip(\Illuminate\Support\Facades\Schema::getColumnListing('users'));
-                        $userData = array_intersect_key($r['payload'], $columns);
-                        if ($existingUser) {
-                            $userData = array_intersect_key($userData, array_flip(['sync_uuid', 'name', 'contact', 'password', 'must_change_password', 'failed_login_attempts', 'is_locked', 'password_changed_at', 'updated_at']));
-                            $userData['id'] = $existingUser->id;
-                            DB::table('users')->updateOrInsert(['id' => $existingUser->id], $userData);
-                        } else {
-                            unset($userData['id']);
-                            DB::table('users')->insert($userData);
-                        }
-                    } else {
-                        \App\Core\Sync\UpApplier::apply($r['entity'], $r['payload'], (int) $r['version']);
-                    }
-                } catch (\Throwable $e) {
-                    report($e);   // satu record bermasalah tidak boleh menahan seluruh batch
-                }
-
-                // Alur SATUSEHAT: kunjungan selesai di lokal -> antrian cloud -> SATUSEHAT
-                if ($inserted && $r['entity'] === 'encounters' && ($r['payload']['status'] ?? null) === 'finished') {
-                    $s = SatusehatSubmission::firstOrCreate(
-                        ['outlet_id' => $outlet->id, 'source_type' => 'encounter', 'source_id' => $r['entity_id'], 'source_version' => $r['version']],
-                        ['payload' => $r['payload'], 'status' => SatusehatSubmission::PENDING]
-                    );
-                    if ($s->wasRecentlyCreated) {
-                        \App\Modules\Satusehat\Jobs\SubmitToSatusehat::dispatch($s->id);
-                    }
-                }
-            }
-        });
-        try {
-            \App\Core\Finance\AutoJournal::run(); // Spec Keuangan: jurnal otomatis langsung saat data tersinkron
-        } catch (\Throwable $e) {
-            report($e);
+        $stats = $this->stats($request);
+        if ($request->has('outbox_pending') && ! isset($stats['pending'])) {
+            $stats['pending'] = (int) $request->input('outbox_pending');
         }
-        $outlet->update(['last_seen_at' => now()]);
+        $res = \App\Core\Sync\SyncGateway::receive($outlet, $records, $stats);
+        $accepted = array_values(array_map(fn ($a) => ['entity' => $a['entity'], 'entity_id' => $a['entity_id'], 'version' => $a['version']],
+            array_filter($res['acks'], fn ($a) => in_array($a['status'], ['applied', 'rejected'], true))));
 
-        return response()->json(['accepted' => $accepted]);
+        return response()->json(['acks' => $res['acks'], 'accepted' => $accepted, 'missing_seq' => $res['missing_seq']]);
+    }
+
+    /** §13: otorisasi channel privat Reverb `private-outlet.{id}` memakai token server. Channel outlet lain ditolak. */
+    public function wsAuth(Request $request)
+    {
+        $outlet = $this->authed($request);
+        $data = $request->validate(['socket_id' => 'required|string', 'channel_name' => 'required|string']);
+        if ($data['channel_name'] !== 'private-outlet.'.$outlet->id) {
+            \App\Core\Sync\SyncGateway::audit($outlet, 'sync_channel_denied', 'outlets', $outlet->id, ['channel' => $data['channel_name']]);
+            abort(403, 'Channel outlet lain ditolak.');
+        }
+        $app = config('reverb.apps.apps.0');
+
+        return response()->json(['auth' => $app['key'].':'.hash_hmac('sha256', $data['socket_id'].':'.$data['channel_name'], (string) $app['secret'])]);
+    }
+
+    /** §10: potongan lampiran (256 KB, checksum). Balasan berisi bagian yang masih hilang. */
+    public function chunk(Request $request)
+    {
+        $outlet = $this->authed($request);
+        $d = $request->validate(['file_id' => 'required|string|max:64', 'name' => 'required|string|max:200', 'mime' => 'nullable|string|max:100',
+            'size' => 'required|integer|min:1', 'checksum' => 'required|string|size:64', 'total' => 'required|integer|min:1',
+            'chunk_no' => 'required|integer|min:0', 'chunk_checksum' => 'required|string|size:64', 'data' => 'required|string']);
+
+        return response()->json(\App\Core\Sync\FileChunks::receive($outlet, $d));
+    }
+
+    /** §10: status lampiran: bagian yang belum diterima (cloud hanya meminta bagian itu). */
+    public function fileStatus(Request $request)
+    {
+        $this->authed($request);
+
+        return response()->json(\App\Core\Sync\FileChunks::status((string) $request->query('file_id')));
+    }
+
+    /** §15 PT-8: pemulihan — outlet menarik kembali data transaksinya sendiri dari cloud, per halaman. */
+    public function recover(Request $request)
+    {
+        $outlet = $this->authed($request);
+        $table = (string) $request->query('table');
+        abort_unless(\App\Core\Sync\UpApplier::allowed($table) && \Illuminate\Support\Facades\Schema::hasColumn($table, 'outlet_id'), 422, 'Tabel tidak bisa dipulihkan.');
+        $rows = DB::table($table)->where('outlet_id', $outlet->id)->where('id', '>', (string) $request->query('after', ''))->orderBy('id')->limit(500)->get();
+
+        return response()->json(['table' => $table, 'rows' => $rows->map(fn ($r) => (array) $r)->all(), 'more' => $rows->count() === 500]);
+    }
+
+    /** §9: calon pasien ganda untuk Pendaftaran outlet asal (dipanggil server lokal). */
+    public function duplicates(Request $request)
+    {
+        $outlet = $this->authed($request);
+
+        return response()->json(['rows' => \App\Core\Sync\PatientMatcher::pending($outlet->id)->map(fn ($r) => (array) $r)->all()]);
+    }
+
+    public function decideDuplicate(Request $request, string $id)
+    {
+        $outlet = $this->authed($request);
+        $d = $request->validate(['action' => 'required|in:merge,reject,undo', 'user_sync_uuid' => 'nullable|string']);
+        abort_unless(DB::table('patient_duplicates')->where('id', $id)->where('outlet_id', $outlet->id)->exists(), 404);
+        $userId = (int) (DB::table('users')->where('sync_uuid', $d['user_sync_uuid'] ?? '')->value('id') ?? 0);
+        match ($d['action']) {
+            'merge' => \App\Core\Sync\PatientMatcher::merge($id, $userId ?: null),
+            'reject' => \App\Core\Sync\PatientMatcher::reject($id, $userId),
+            'undo' => \App\Core\Sync\PatientMatcher::undo($id, $userId),
+        };
+
+        return response()->json(['ok' => true]);
     }
 
     /**
@@ -164,7 +153,7 @@ class SyncController extends Controller
      */
     public function patientLookup(Request $request)
     {
-        abort_unless($this->outlet($request), 401);
+        $this->authed($request);
         $nik = $request->validate(['nik' => 'required|digits:16'])['nik'];
         $p = DB::table('patients')->where('nik', $nik)->first();
         if (! $p) {

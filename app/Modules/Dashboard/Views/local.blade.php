@@ -2,6 +2,8 @@
 @section('title', 'Dashboard Outlet')
 @section('content')
 <h1 class="text-2xl font-semibold mb-4">{{ $outlet->name ?? 'Outlet belum diaktivasi' }}</h1>
+<x-sync-warning />
+@can('sync.monitor')<a href="{{ route('sync.monitor') }}" class="btn btn-sm mb-3">Monitoring sinkronisasi</a>@endcan
 @if(! $outlet)
     <div class="bg-warning/10 border border-warning/40 rounded-xl p-4 text-sm">
         Server ini belum terhubung ke cloud. Jalankan: <code class="bg-base-100 px-1 rounded">php artisan erp:install-outlet TOKEN --cloud=https://erp.contoh.id</code>

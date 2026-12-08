@@ -50,6 +50,7 @@ class Backup extends Command
                 File::delete($f->getPathname());
             }
         }
+        \Illuminate\Support\Facades\DB::table('counters')->updateOrInsert(['key' => 'backup:last'], ['value' => now()->timestamp]); // Spec Sinkronisasi §14: backup terakhir
         $this->info("Cadangan tersimpan: $dest");
 
         return self::SUCCESS;

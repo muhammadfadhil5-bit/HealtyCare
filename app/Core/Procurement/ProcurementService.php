@@ -49,15 +49,10 @@ class ProcurementService
             ->orderBy('price')->value('supplier_id');
     }
 
+    /** Spec Sinkronisasi §4.3: nomor dokumen pusat memakai format JENIS-PST-YYMM-NNNN. */
     public static function nextNumber(string $prefix, string $table, string $column): string
     {
-        $base = $prefix.'-'.now()->format('ymd').'-';
-        $n = DB::table($table)->where($column, 'like', $base.'%')->count() + 1;
-        while (DB::table($table)->where($column, $base.str_pad((string) $n, 3, '0', STR_PAD_LEFT))->exists()) {
-            $n++;
-        }
-
-        return $base.str_pad((string) $n, 3, '0', STR_PAD_LEFT);
+        return \App\Core\Sync\DocNumber::next($prefix, null, $table, $column);
     }
 
     /**

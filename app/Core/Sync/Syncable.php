@@ -19,17 +19,14 @@ trait Syncable
 
         static::saved(function ($model) {
             if (config('erp.mode') !== 'local') {
+                // Spec Sinkronisasi §7: perubahan data turun dicatat di change_log dan didorong ke outlet.
+                if (in_array($model->getTable(), DownTables::all(), true)) {
+                    ChangeLog::record($model->getTable(), (string) $model->getKey());
+                }
+
                 return;
             }
-            DB::table('sync_outbox')->insert([
-                'entity' => $model->getTable(),
-                'entity_id' => (string) $model->getKey(),
-                'version' => $model->version,
-                'payload' => json_encode($model->getAttributes()),
-                'status' => 'pending',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            Outbox::add($model->getTable(), (string) $model->getKey(), (int) $model->version, $model->getAttributes());
         });
     }
 }

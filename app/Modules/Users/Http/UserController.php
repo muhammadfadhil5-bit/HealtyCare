@@ -125,8 +125,8 @@ class UserController extends Controller
             DB::table('password_reset_audits')->insert($resetAudit);
             if (config('erp.mode') === 'local') {
                 $version = (int) DB::table('sync_outbox')->where('entity', 'users')->where('entity_id', (string) $user->id)->max('version') + 1;
-                DB::table('sync_outbox')->insert(['entity' => 'users', 'entity_id' => (string) $user->id, 'version' => $version, 'payload' => json_encode($user->getAttributes()), 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
-                DB::table('sync_outbox')->insert(['entity' => 'password_reset_audits', 'entity_id' => $resetAudit['uuid'], 'version' => 1, 'payload' => json_encode($resetAudit), 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
+                \App\Core\Sync\Outbox::add('users', (string) $user->id, $version, $user->getAttributes());
+                \App\Core\Sync\Outbox::add('password_reset_audits', $resetAudit['uuid'], 1, $resetAudit);
             }
         });
 
@@ -195,14 +195,14 @@ class UserController extends Controller
     private function queueUserSync(User $user): void
     {
         $version = (int) DB::table('sync_outbox')->where('entity', 'users')->where('entity_id', (string) $user->id)->max('version') + 1;
-        DB::table('sync_outbox')->insert(['entity' => 'users', 'entity_id' => (string) $user->id, 'version' => $version, 'payload' => json_encode($user->getAttributes()), 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
+        \App\Core\Sync\Outbox::add('users', (string) $user->id, $version, $user->getAttributes());
     }
 
     private function recordAudit(User $actor, ?string $outletId, string $entity, string $entityId, string $action, array $changes): void
     {
         $row = ['sync_uuid' => (string) Str::uuid(), 'actor_sync_uuid' => $actor->sync_uuid, 'user_id' => $actor->id, 'outlet_id' => $outletId, 'entity' => $entity, 'entity_id' => $entityId, 'action' => $action, 'changes' => json_encode($changes), 'category' => 'security', 'created_at' => now()];
         DB::table('audit_logs')->insert($row);
-        if (config('erp.mode') === 'local' && $outletId) DB::table('sync_outbox')->insert(['entity' => 'audit_logs', 'entity_id' => $row['sync_uuid'], 'version' => 1, 'payload' => json_encode($row), 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
+        if (config('erp.mode') === 'local' && $outletId) \App\Core\Sync\Outbox::add('audit_logs', $row['sync_uuid'], 1, $row);
     }
 
     public function passwordChangeForm()

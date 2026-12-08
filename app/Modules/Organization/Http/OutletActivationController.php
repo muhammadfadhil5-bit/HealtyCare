@@ -15,7 +15,7 @@ class OutletActivationController extends Controller
         $data = $request->validate(['token' => 'required|string', 'app_version' => 'nullable|string|max:30']);
 
         $outlet = Outlet::where('activation_token_hash', Outlet::hashToken($data['token']))
-            ->where('status', 'pending')
+            ->where(fn ($q) => $q->where('status', 'pending')->orWhere(fn ($w) => $w->where('status', 'active')->whereNull('sync_key_hash'))) // §15: token diterbitkan ulang
             ->first();
 
         if (! $outlet) {
@@ -25,7 +25,7 @@ class OutletActivationController extends Controller
         $syncKey = Str::random(48);
         $outlet->update([
             'status' => 'active',
-            'activated_at' => now(),
+            'activated_at' => $outlet->activated_at ?? now(),
             'activation_token_hash' => null,   // sekali pakai
             'sync_key_hash' => Outlet::hashToken($syncKey),
             'app_version' => $data['app_version'] ?? null,

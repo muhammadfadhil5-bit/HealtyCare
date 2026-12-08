@@ -157,7 +157,7 @@ class CashierService
             if ($totalChange > $drawer + 0.001) {
                 throw ValidationException::withMessages(['rows' => 'Uang tunai di laci tidak cukup untuk kembalian '.self::rp($totalChange).'.']);
             }
-            $receipt = 'KW-'.now()->format('ymd').'-'.str_pad((string) CurrentOutlet::next('kw:'.$invoice->outlet_id.':'.now()->format('ymd')), 4, '0', STR_PAD_LEFT);
+            $receipt = \App\Core\Sync\DocNumber::next('KW', $invoice->outlet_id, 'payments', 'receipt_no');
             $left = $change;
             $order = collect($rows)->sortBy(fn ($r) => $r['method'] === 'tunai' ? 0 : 1)->all();
             foreach ($order as $r) {

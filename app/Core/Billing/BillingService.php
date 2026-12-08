@@ -47,7 +47,7 @@ class BillingService
         return Invoice::where('visit_id', $visit->id)->first() ?? Invoice::create([
             'outlet_id' => $visit->outlet_id,
             'visit_id' => $visit->id,
-            'number' => 'INV-'.now()->format('ymd').'-'.str_pad((string) CurrentOutlet::next('inv:'.$visit->outlet_id.':'.now()->format('ymd')), 4, '0', STR_PAD_LEFT),
+            'number' => \App\Core\Sync\DocNumber::next('INV', $visit->outlet_id, 'invoices', 'number'),
             'status' => 'open',
         ]);
     }
