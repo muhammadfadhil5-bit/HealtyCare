@@ -52,7 +52,7 @@ class User extends Authenticatable
 
     public function hasPermission(string $permission): bool
     {
-        if ($permission === 'self.view') {
+        if ($permission === 'self.view' || $permission === 'tasks.view') { // Spec Integrasi §7: Tugas Saya untuk semua role
             return true; // Menu Data Saya untuk semua role.
         }
         if ($this->role === 'it' && (in_array($permission, self::SALARY_PERMISSIONS, true) || in_array($permission, self::IT_READ_ONLY, true))) {

@@ -73,6 +73,8 @@ class SyncController extends Controller
             'records.*.version' => 'required|integer',
             'records.*.payload' => 'required|array',
         ])['records'];
+        // Spec Integrasi §8: terakhir sinkron per jenis data + "data lengkap sampai" saat antrean outlet kosong.
+        \App\Core\Integration\IntegrationService::recordPush($outlet, array_column($records, 'entity'), $request->has('outbox_pending') ? (int) $request->input('outbox_pending') : 0);
 
         $accepted = [];
         DB::transaction(function () use ($records, $outlet, &$accepted) {

@@ -36,6 +36,7 @@ class DashboardController extends Controller
             'outlet' => Outlet::current(),
             'modules' => $modules->enabled(),
             'outboxPending' => SyncOutbox::where('status', 'pending')->count(),
+            'lastSent' => ($t = SyncOutbox::where('status', 'sent')->max('updated_at')) ? \Illuminate\Support\Carbon::parse($t) : null,
             'visitsToday' => $modules->isEnabled('Registration') ? \App\Models\Visit::whereDate('visit_date', today())->count() : null,
             'unpaid' => $modules->isEnabled('Billing') ? \App\Models\Invoice::where('status', 'open')->count() : null,
         ]);

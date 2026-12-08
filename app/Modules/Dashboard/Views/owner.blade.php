@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Dashboard Owner')
 @section('content')
+<x-handoff-alert />
 @php
     $rp = fn ($n) => 'Rp'.number_format((float) $n, 0, ',', '.');
     $num = fn ($n) => number_format((float) $n, 0, ',', '.');
@@ -10,6 +11,7 @@
     $failMsg = 'Bagian ini gagal dimuat. Muat ulang halaman.';
 @endphp
 <x-page-header title="Dashboard Owner" :subtitle="isset($label) ? $label.' · '.($outletId ? $allOutlets->firstWhere('id', $outletId)?->name : 'Semua outlet').' · dihitung dari data yang sudah tersinkron' : null" />
+<x-data-completeness />
 
 {{-- A. Filter --}}
 <form method="GET" action="{{ route('dashboard') }}" class="mb-4 flex flex-col gap-3 rounded-xl bg-base-100 p-4 shadow sm:flex-row sm:flex-wrap sm:items-end" data-owner-filter>

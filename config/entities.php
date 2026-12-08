@@ -21,16 +21,18 @@ $status = ['draft' => 'Draft', 'aktif' => 'Aktif', 'selesai' => 'Selesai', 'bata
 
 return [
     // ================= CLOUD: master data =================
-    'items' => ['module' => 'MasterData', 'label' => 'Master Obat, Alkes & BHP', 'mode' => 'cloud', 'down' => true, 'list' => ['code', 'name', 'category', 'unit', 'price_sell'], 'fields' => [
+    'items' => ['module' => 'MasterData', 'label' => 'Master Obat, Alkes & BHP', 'mode' => 'cloud', 'manage' => 'items.manage', 'owner' => 'Purchasing', 'down' => true, 'list' => ['code', 'name', 'category', 'unit', 'price_sell'], 'fields' => [
         'code' => $t('Kode', true), 'name' => $t('Nama', true),
         'category' => $s('Kategori', ['obat' => 'Obat', 'alkes' => 'Alkes', 'bhp' => 'BHP']),
         'unit' => $t('Satuan'), 'generic_name' => $t('Nama generik'),
         'narcotic' => $s('Golongan', ['none' => 'Biasa', 'psikotropika' => 'Psikotropika', 'narkotika' => 'Narkotika']),
         'min_stock' => $n('Stok minimum'), 'price_buy' => $m('Harga beli'), 'price_sell' => $m('Harga jual', true),
     ]],
-    'icd10_codes' => ['module' => 'MasterData', 'label' => 'Kode ICD-10', 'mode' => 'cloud', 'down' => true, 'list' => ['code', 'name'], 'fields' => ['code' => $t('Kode', true), 'name' => $t('Diagnosis', true)]],
-    'packages' => ['module' => 'MasterData', 'label' => 'Paket Layanan & Bundling', 'mode' => 'cloud', 'down' => true, 'list' => ['code', 'name', 'price', 'sessions'], 'fields' => [
+    'icd10_codes' => ['module' => 'MasterData', 'label' => 'Kode ICD-10', 'mode' => 'cloud', 'manage' => 'icd.manage', 'owner' => 'IT', 'down' => true, 'list' => ['code', 'name'], 'fields' => ['code' => $t('Kode', true), 'name' => $t('Diagnosis', true)]],
+    // Spec Integrasi §5.6 (H17): Marketing membuat/mengubah paket → Menunggu Finance; hanya paket disetujui yang bisa dijual.
+    'packages' => ['module' => 'MasterData', 'label' => 'Paket Layanan & Bundling', 'mode' => 'cloud', 'down' => true, 'manage' => 'packages.manage', 'owner' => 'Marketing', 'list' => ['code', 'name', 'price', 'sessions', 'approval_status'], 'fields' => [
         'code' => $t('Kode', true), 'name' => $t('Nama paket', true), 'price' => $m('Harga paket', true), 'sessions' => $n('Jumlah sesi', true), 'valid_days' => $n('Berlaku (hari)'), 'description' => $x('Isi paket'),
+        'approval_status' => $s('Status harga', ['pending' => 'Menunggu Finance', 'approved' => 'Disetujui', 'rejected' => 'Ditolak'], false) + ['system' => true], 'reject_reason' => $t('Alasan ditolak') + ['system' => true],
     ]],
     // Spec HR C27 (K4): skema fee nakes diatur SDM; tetap dikirim turun ke outlet.
     'doctor_fee_rules' => ['module' => 'HrPayroll', 'label' => 'Skema Fee Nakes', 'mode' => 'cloud', 'down' => true, 'list' => ['doctor_id', 'tariff_code', 'insurer_id', 'fee_type', 'value', 'valid_to'], 'fields' => [
@@ -40,10 +42,10 @@ return [
     ]],
 
     // ================= CLOUD: penjamin =================
-    'insurers' => ['module' => 'Insurance', 'label' => 'Penjamin / Asuransi', 'mode' => 'cloud', 'down' => true, 'list' => ['name', 'type', 'contact'], 'fields' => [
+    'insurers' => ['module' => 'Insurance', 'label' => 'Penjamin / Asuransi', 'mode' => 'cloud', 'manage' => 'insurers.manage', 'owner' => 'Finance', 'down' => true, 'list' => ['name', 'type', 'contact'], 'fields' => [
         'name' => $t('Nama', true), 'type' => $s('Jenis', ['bpjs' => 'BPJS', 'asuransi' => 'Asuransi', 'perusahaan' => 'Perusahaan']), 'contact' => $t('Kontak'), 'pic' => $t('PIC'), 'term_days' => $n('Termin bayar (hari)'),
     ]],
-    'coverage_rules' => ['module' => 'Insurance', 'label' => 'Aturan Cover & Benefit', 'mode' => 'cloud', 'down' => true, 'list' => ['insurer_id', 'scope', 'item_code', 'cover_percent', 'limit_amount'], 'fields' => [
+    'coverage_rules' => ['module' => 'Insurance', 'label' => 'Aturan Cover & Benefit', 'mode' => 'cloud', 'manage' => 'insurers.manage', 'owner' => 'Finance', 'down' => true, 'list' => ['insurer_id', 'scope', 'item_code', 'cover_percent', 'limit_amount'], 'fields' => [
         'insurer_id' => $ref('Penjamin', 'insurers'), 'scope' => $s('Lingkup', ['layanan' => 'Layanan', 'tindakan' => 'Tindakan', 'obat' => 'Obat', 'alkes' => 'Alkes', 'kamar' => 'Kamar']),
         'item_code' => $t('Kode item (atau *)', true), 'cover_percent' => $m('Cover (%)', true), 'limit_amount' => $m('Plafon'), 'notes' => $x('Catatan'),
     ]],
@@ -55,7 +57,7 @@ return [
 
     // ================= CLOUD: purchasing & gudang pusat =================
     // Spec Purchasing: supplier dikelola Purchasing (keputusan 2); lead time dipakai saran pengadaan dan evaluasi.
-    'suppliers' => ['module' => 'Procurement', 'label' => 'Supplier', 'mode' => 'cloud', 'manage' => 'supplier.manage', 'list' => ['name', 'phone', 'payment_terms', 'lead_time_days'], 'fields' => [
+    'suppliers' => ['module' => 'Procurement', 'label' => 'Supplier', 'mode' => 'cloud', 'manage' => 'supplier.manage', 'owner' => 'Purchasing', 'list' => ['name', 'phone', 'payment_terms', 'lead_time_days'], 'fields' => [
         'name' => $t('Nama', true), 'contact' => $t('Kontak'), 'phone' => $t('Telepon'), 'address' => $x('Alamat'), 'payment_terms' => $t('Termin bayar (mis. 30 hari)'),
         'npwp' => $t('NPWP'), 'bank_account' => $t('Rekening bank'), 'lead_time_days' => $n('Lead time (hari)'),
     ]],
@@ -112,8 +114,9 @@ return [
     'budgets' => ['module' => 'Finance', 'label' => 'Anggaran', 'mode' => 'cloud', 'list' => ['period', 'account_id', 'amount'], 'fields' => [
         'period' => $t('Periode (YYYY-MM)', true), 'account_id' => $ref('Akun', 'accounts'), 'amount' => $m('Anggaran', true),
     ]],
-    'fixed_assets' => ['module' => 'Finance', 'label' => 'Aset Tetap', 'mode' => 'cloud', 'list' => ['code', 'name', 'purchase_date', 'cost'], 'fields' => [
+    'fixed_assets' => ['module' => 'Finance', 'label' => 'Aset Tetap', 'mode' => 'cloud', 'owner' => 'Finance', 'list' => ['code', 'name', 'purchase_date', 'cost'], 'fields' => [
         'code' => $t('Kode', true), 'name' => $t('Nama', true), 'purchase_date' => $d('Tgl beli'), 'cost' => $m('Harga perolehan'), 'life_months' => $n('Umur (bulan)'),
+        'ga_asset_id' => $t('Dari inventaris GA'),
     ]],
     'gateway_configs' => ['module' => 'PaymentGateway', 'label' => 'Konfigurasi Payment Gateway', 'mode' => 'cloud', 'list' => ['provider', 'environment', 'is_enabled'], 'fields' => [
         'provider' => $s('Penyedia', ['midtrans' => 'Midtrans', 'xendit' => 'Xendit', 'doku' => 'DOKU', 'lainnya' => 'Lainnya']), 'environment' => $s('Lingkungan', ['sandbox' => 'Sandbox', 'production' => 'Produksi']),
@@ -143,7 +146,8 @@ return [
         'user_id' => $ref('Nakes (akun)', '@users', 'name', false), 'outlet_id' => $ref('Outlet', '@outlets', 'name', false),
         'issued_on' => $d('Tanggal terbit'), 'expires_on' => $d('Tanggal habis', true), 'file' => $f('Berkas'),
     ]],
-    'doctor_schedules' => ['module' => 'HrPayroll', 'label' => 'Jadwal Praktik Dokter & Kuota', 'mode' => 'cloud', 'down' => true, 'list' => ['outlet_id', 'doctor_id', 'poli', 'weekday', 'start_time', 'quota_online', 'quota_walkin'], 'fields' => [
+    // Spec Integrasi K5/PT-4: jadwal dokter diisi Admin Outlet di server lokal untuk outletnya, lalu sinkron naik ke cloud (booking online).
+    'doctor_schedules' => ['module' => 'Registration', 'label' => 'Jadwal Praktik Dokter & Kuota', 'mode' => 'both', 'up' => true, 'manage' => 'schedules.manage', 'owner' => 'Admin Outlet', 'list' => ['outlet_id', 'doctor_id', 'poli', 'weekday', 'start_time', 'quota_online', 'quota_walkin'], 'fields' => [
         'outlet_id' => $ref('Outlet', '@outlets'), 'doctor_id' => $ref('Dokter (akun)', '@users') + ['where' => ['role' => 'doctor']], 'doctor_name' => $t('Nama tampilan dokter (otomatis dari akun bila kosong)', false), 'poli' => $s('Poli', ['umum' => 'Poli Umum', 'gigi' => 'Poli Gigi', 'kia' => 'KIA', 'kecantikan' => 'Poli Kecantikan', 'igd' => 'IGD']), 'weekday' => $s('Hari', ['1' => 'Senin', '2' => 'Selasa', '3' => 'Rabu', '4' => 'Kamis', '5' => 'Jumat', '6' => 'Sabtu', '7' => 'Minggu']),
         'start_time' => $t('Mulai (HH:MM)', true), 'end_time' => $t('Selesai (HH:MM)', true), 'quota_online' => $n('Kuota booking online', true), 'quota_walkin' => $n('Kuota datang langsung'),
     ]],
@@ -171,8 +175,12 @@ return [
     'leads' => ['module' => 'Marketing', 'label' => 'Calon Pasien (CRM)', 'mode' => 'cloud', 'list' => ['name', 'phone', 'source', 'status'], 'fields' => [
         'name' => $t('Nama', true), 'phone' => $t('Telepon'), 'source' => $t('Sumber'), 'status' => $s('Status', ['baru' => 'Baru', 'dihubungi' => 'Dihubungi', 'menjadi_pasien' => 'Jadi pasien', 'tidak_berminat' => 'Tidak berminat']), 'notes' => $x('Catatan'),
     ]],
-    'ga_assets' => ['module' => 'GeneralAffair', 'label' => 'Inventaris Umum', 'mode' => 'cloud', 'list' => ['code', 'name', 'location', 'condition'], 'fields' => [
+    'ga_assets' => ['module' => 'GeneralAffair', 'label' => 'Inventaris Umum', 'mode' => 'cloud', 'list' => ['code', 'name', 'location', 'condition', 'asset_status'], 'fields' => [
         'code' => $t('Kode', true), 'name' => $t('Nama', true), 'location' => $t('Lokasi'), 'condition' => $s('Kondisi', ['baik' => 'Baik', 'rusak_ringan' => 'Rusak ringan', 'rusak_berat' => 'Rusak berat']),
+        // Spec Integrasi §5.5 (H15): GA mengusulkan sebagai aset tetap; Finance mengonfirmasi nilai.
+        'pic' => $t('Penanggung jawab'), 'po_id' => $t('PO asal') + ['system' => true], 'cost' => $m('Harga perolehan') + ['system' => true], 'life_months' => $n('Umur ekonomis (bulan)') + ['system' => true],
+        'asset_status' => $s('Status aset tetap', ['proposed' => 'Menunggu Finance', 'confirmed' => 'Aset tetap', 'rejected' => 'Bukan aset (inventaris)'], false) + ['system' => true],
+        'asset_reject_reason' => $t('Alasan bukan aset') + ['system' => true], 'fixed_asset_id' => $t('Aset tetap') + ['system' => true],
     ]],
     'maintenance_requests' => ['module' => 'GeneralAffair', 'label' => 'Permintaan Perawatan', 'mode' => 'cloud', 'list' => ['title', 'location', 'priority', 'status'], 'fields' => [
         'title' => $t('Judul', true), 'location' => $t('Lokasi'), 'priority' => $s('Prioritas', ['rendah' => 'Rendah', 'sedang' => 'Sedang', 'tinggi' => 'Tinggi']), 'status' => $s('Status', ['baru' => 'Baru', 'proses' => 'Diproses', 'selesai' => 'Selesai']), 'description' => $x('Keterangan'),
@@ -198,7 +206,7 @@ return [
         'code' => $t('Kode', true), 'name' => $t('Nama faskes', true), 'type' => $s('Jenis', ['rs' => 'Rumah sakit', 'klinik' => 'Klinik utama / spesialis', 'puskesmas' => 'Puskesmas', 'lab' => 'Laboratorium']),
         'bpjs_code' => $t('Kode faskes BPJS'), 'address' => $x('Alamat'), 'phone' => $t('Telepon'),
     ]],
-    'rooms' => ['module' => 'Inpatient', 'label' => 'Kamar', 'mode' => 'local', 'up' => true, 'list' => ['code', 'name', 'class', 'rate_per_night', 'status'], 'fields' => [
+    'rooms' => ['module' => 'Inpatient', 'label' => 'Kamar', 'mode' => 'local', 'manage' => 'rooms.manage', 'owner' => 'Admin Outlet', 'up' => true, 'list' => ['code', 'name', 'class', 'rate_per_night', 'status'], 'fields' => [
         'code' => $t('Kode', true), 'name' => $t('Nama kamar', true), 'class' => $s('Kelas', ['vip' => 'VIP', 'kelas1' => 'Kelas 1', 'kelas2' => 'Kelas 2', 'kelas3' => 'Kelas 3']),
         'rate_per_night' => $m('Tarif per malam', true), 'facilities' => $x('Fasilitas (AC, TV, kamar mandi dalam...)'),
         'status' => $s('Status', ['available' => 'Siap', 'occupied' => 'Terisi', 'cleaning' => 'Perlu dibersihkan', 'maintenance' => 'Perawatan']),

@@ -30,7 +30,6 @@ class PayrollController extends Controller
             $u->can('hr.salary.view') ? ['Payroll', $count('e_payslips').' slip gaji · hitung, ajukan, bayar', route('payroll.index')] : null,
             ['Skema fee nakes', $count('e_doctor_fee_rules').' skema', route('entity.index', 'doctor_fee_rules')],
             ['Perizinan', HrService::expiringLicenses(90)->count().' STR/SIP/izin habis dalam 90 hari', route('entity.index', 'licenses')],
-            ['Jadwal praktik dokter', $count('e_doctor_schedules').' jadwal', route('entity.index', 'doctor_schedules')],
             $u->can('hr.salary.view') ? ['Pengaturan', 'PPh 21, BPJS, jatah cuti, komponen gaji', route('payroll.settings')] : null,
         ]));
 

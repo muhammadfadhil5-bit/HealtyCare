@@ -236,6 +236,7 @@ class ProcurementService
         if (! AutoJournal::has('AP-'.$po->id)) {
             AutoJournal::post('AP-'.$po->id, $date, "Barang diterima gudang pusat, PO {$po->po_no}", $coa['1301'], $coa['2101'], (float) $po->total);
         }
+        \App\Core\Integration\Handoffs::refresh(); // Spec Integrasi H7: serah terima ke Finance di transaksi yang sama
     }
 
     // ---------- Permintaan pembelian (PR) ----------

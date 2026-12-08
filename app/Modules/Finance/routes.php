@@ -31,5 +31,12 @@ Route::middleware(['auth', 'can:finance.view'])->prefix('finance')->name('financ
     Route::get('/persetujuan', [F::class, 'approvals'])->name('approvals');
     Route::post('/persetujuan/{id}', [F::class, 'decide'])->name('approvals.decide');
     Route::get('/doctor-fees', [F::class, 'fees'])->name('fees');
-    Route::post('/doctor-fees/pay', [F::class, 'payFees'])->name('fees.pay');
+    // Spec Integrasi K2: route bayar fee terpisah dihapus; fee dibayar lewat slip gaji setelah disahkan.
+    Route::post('/doctor-fees/sahkan', [\App\Modules\Finance\Http\IntegrationController::class, 'verifyFees'])->middleware('can:fees.verify')->name('fees.verify');
+    Route::get('/paket', [\App\Modules\Finance\Http\IntegrationController::class, 'packages'])->middleware('can:packages.approve')->name('packages');
+    Route::post('/paket/{id}', [\App\Modules\Finance\Http\IntegrationController::class, 'decidePackage'])->middleware('can:packages.approve')->name('packages.decide');
+    Route::get('/aset-ga', [\App\Modules\Finance\Http\IntegrationController::class, 'assets'])->middleware('can:assets.confirm')->name('assets');
+    Route::post('/aset-ga/{id}', [\App\Modules\Finance\Http\IntegrationController::class, 'decideAsset'])->middleware('can:assets.confirm')->name('assets.decide');
+    Route::get('/rekonsiliasi-antar-departemen', [\App\Modules\Finance\Http\IntegrationController::class, 'reconcile'])->middleware('can:reconcile.view')->name('reconcile');
+    Route::post('/rekonsiliasi-antar-departemen/{id}', [\App\Modules\Finance\Http\IntegrationController::class, 'note'])->middleware('can:reconcile.view')->name('reconcile.note');
 });

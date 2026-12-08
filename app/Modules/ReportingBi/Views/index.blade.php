@@ -2,6 +2,7 @@
 @section('title', 'Laporan & BI')
 @section('content')
 <x-page-header title="Laporan lintas outlet" :subtitle="'Bulan '.now()->translatedFormat('F Y').'. Data berasal dari sinkronisasi outlet ke cloud.'"><a class="btn btn-outline btn-sm" href="{{ route('bi.export') }}">Ekspor CSV</a></x-page-header>
+<x-data-completeness />
 @php $max = max(1, collect($outlets)->map(fn ($o) => (float) ($billed[$o->id] ?? 0))->max()); @endphp
 <div class="bg-base-100 rounded-xl shadow p-4 mb-6"><div class="font-semibold text-sm mb-2">Tagihan bulan ini per outlet</div>
     <svg viewBox="0 0 600 {{ max(40, count($outlets) * 28) }}" class="w-full" role="img" aria-label="Tagihan per outlet">

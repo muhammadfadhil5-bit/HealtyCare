@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Dashboard Manajemen')
 @section('content')
+<x-handoff-alert />
 <h1 class="text-2xl font-semibold mb-4">Dashboard Manajemen</h1>
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
     @foreach([['Outlet aktif', $outletsActive], ['Menunggu aktivasi', $outletsPending], ['Booking hari ini', $bookingsToday], ['SATUSEHAT gagal/perlu cek', ($submissions['FAILED'] ?? 0) + ($submissions['NEEDS_ATTENTION'] ?? 0)]] as [$label, $val])

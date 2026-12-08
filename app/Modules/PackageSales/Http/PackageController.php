@@ -24,6 +24,9 @@ class PackageController extends Controller
     {
         $d = $request->validate(['patient_id' => 'required|exists:patients,id', 'package_id' => 'required|string', 'charge' => 'nullable|boolean']);
         $pkg = Entity::for('packages')->newQuery()->findOrFail($d['package_id']);
+        if (! \App\Core\Integration\IntegrationService::packageSellable($pkg)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['package_id' => \App\Core\Integration\IntegrationService::PACKAGE_NOT_APPROVED]);
+        }
 
         // Biaya paket masuk ke tagihan terbuka pasien hari ini
         $invoice = null;

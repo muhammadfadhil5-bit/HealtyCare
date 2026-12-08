@@ -22,6 +22,7 @@ class RoleDashboard
             'ga' => [
                 ['Permintaan pembelian non-medis', DB::table('purchase_requests')->where('requested_by', $u->id)->where('status', 'diajukan')->count(), 'PR Anda yang belum diproses Purchasing.', self::url('procurement.pr.mine')],
                 ['Pemeliharaan terbuka', DB::table('e_maintenance_requests')->where('status', '!=', 'selesai')->count(), 'Permintaan perawatan yang belum selesai.', self::url('entity.index', ['entity' => 'maintenance_requests'])],
+                ['Usulan aset tetap', DB::table('e_ga_assets')->where('asset_status', 'proposed')->count(), 'Menunggu konfirmasi Finance.', self::url('ga.assets')],
                 ['Aset rusak', DB::table('e_ga_assets')->whereIn('condition', ['rusak_ringan', 'rusak_berat'])->count(), 'Inventaris umum yang perlu ditinjau.', self::url('entity.index', ['entity' => 'ga_assets'])],
             ],
             'it' => [

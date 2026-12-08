@@ -133,6 +133,9 @@ class MenuBuilder
         if (Route::has('team.index') && \App\Core\Hr\HrService::isSupervisor($user)) {
             $items[] = ['module' => 'TeamApproval', 'label' => 'Persetujuan Tim', 'icon' => 'users', 'url' => route('team.index'), 'active' => request()->routeIs('team.*'), 'built' => true];
         }
+        if (Route::has('tasks.index')) {
+            $items[] = ['module' => 'MyTasks', 'label' => 'Tugas Saya', 'icon' => 'clipboard', 'url' => route('tasks.index'), 'active' => request()->routeIs('tasks.*'), 'built' => true];
+        }
         $items[] = ['module' => 'MyData', 'label' => 'Data Saya', 'icon' => 'user', 'url' => route('self.index'), 'active' => request()->routeIs('self.*'), 'built' => true];
 
         return $items;

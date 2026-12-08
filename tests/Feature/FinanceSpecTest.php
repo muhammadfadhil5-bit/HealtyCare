@@ -215,7 +215,8 @@ class FinanceSpecTest extends TestCase
     {
         $sup = Entity::for('suppliers')->newQuery()->create(['name' => 'PT Farma', 'payment_terms' => '30 hari', 'is_active' => true]);
         foreach ([['PO-1', 15000000], ['PO-2', 8000000]] as [$no, $total]) {
-            Entity::for('purchase_orders')->newQuery()->create(['po_no' => $no, 'supplier_id' => $sup->id, 'order_date' => '2026-12-01', 'status' => 'received', 'total' => $total, 'is_active' => true]);
+            $po = Entity::for('purchase_orders')->newQuery()->create(['po_no' => $no, 'supplier_id' => $sup->id, 'order_date' => '2026-12-01', 'status' => 'received', 'received_at' => '2026-12-07', 'total' => $total, 'is_active' => true]);
+            \App\Core\Procurement\ProcurementService::payableFor($po); // Spec Integrasi K1: hutang dibuat saat penerimaan PO
         }
         AutoJournal::run();
         $this->assertSame(2, DB::table('payables')->count());
@@ -233,10 +234,12 @@ class FinanceSpecTest extends TestCase
 
     public function test_ku11_fee_below_limit(): void
     {
+        // Spec Integrasi K2: fee nakes tidak lagi dibayar terpisah; hanya lewat slip gaji.
         Entity::for('doctor_fees')->newQuery()->create(['doctor_id' => '99', 'doctor_name' => 'dr. Andi', 'amount' => 3000000, 'status' => 'unpaid', 'is_active' => true]);
-        $this->actingAs($this->user('finance'))->post(route('finance.fees.pay'), ['doctor_id' => '99'])->assertSessionHasNoErrors();
-        $this->assertSame('paid', DB::table('e_doctor_fees')->where('doctor_id', '99')->value('status'));
-        $this->assertSame(1, DB::table('e_journals')->where('debit_account_id', $this->coa['5300'])->where('amount', 3000000)->count());
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('finance.fees.pay'));
+        $this->actingAs($this->user('finance'))->post('/finance/doctor-fees/pay', ['doctor_id' => '99'])->assertNotFound();
+        $this->assertSame('unpaid', DB::table('e_doctor_fees')->where('doctor_id', '99')->value('status'));
+        $this->actingAs($this->user('finance'))->get(route('finance.fees'))->assertOk()->assertSee('Fee nakes dibayarkan melalui slip gaji');
     }
 
     public function test_ku12_profit_per_outlet(): void
@@ -265,14 +268,17 @@ class FinanceSpecTest extends TestCase
         $this->assertSame(1, DB::table('e_journals')->where('journal_no', 'PAY-'.$p['id'])->count());
     }
 
-    public function test_ku14_late_transaction_goes_to_current_month(): void
+    /** Spec Integrasi K4 / §8.5: data untuk periode tertutup tidak dijurnal, menjadi pengecualian; setelah dibuka ulang dijurnal ke tanggal asli. */
+    public function test_ku14_late_transaction_becomes_exception(): void
     {
         $this->actingAs($this->user('finance'))->post(route('finance.closing.close'), ['period' => '2026-11', 'reason' => 'Akhir bulan'])->assertSessionHasNoErrors();
         $p = $this->payment($this->invoice(), 'tunai', 50000, 'payment', '2026-11-29 15:00');
         AutoJournal::run();
-        $j = $this->journal('PAY-'.$p['id']);
-        $this->assertSame('2026-12-01', substr((string) $j->date, 0, 10));
-        $this->assertStringContainsString('Transaksi 29 Nov, diterima setelah tutup buku', $j->description);
+        $this->assertSame(0, DB::table('e_journals')->where('journal_no', 'PAY-'.$p['id'])->count());
+        $this->assertStringContainsString('tanggal 29 November 2026 masuk ke periode yang sudah ditutup. Perlu ditinjau Finance.', DB::table('period_exceptions')->value('message'));
+        $this->actingAs($this->user('finance'))->get(route('finance.closing'))->assertSee('data-period-exceptions', false);
+        $this->actingAs($this->user('owner'))->post(route('finance.closing.reopen'), ['period' => '2026-11', 'reason' => 'Data terlambat'])->assertSessionHasNoErrors();
+        $this->assertSame('2026-11-29', substr((string) $this->journal('PAY-'.$p['id'])->date, 0, 10));
     }
 
     public function test_ku15_correction_after_close(): void

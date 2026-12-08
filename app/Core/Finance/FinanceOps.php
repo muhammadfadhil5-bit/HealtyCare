@@ -270,20 +270,10 @@ class FinanceOps
     }
 
     // ---- Fee (FN11) ----
-    public static function payFees(string $doctorId, User $by): string
+    /** Spec Integrasi K2: fee nakes tidak lagi dibayar terpisah dari slip gaji. */
+    public static function payFees(string $doctorId, User $by): never
     {
-        $fees = Entity::for('doctor_fees')->newQuery()->where('doctor_id', $doctorId)->where('status', 'unpaid')->whereNull('payslip_id')->get();
-        abort_if($fees->isEmpty(), 409, 'Tidak ada fee yang belum dibayar.');
-        $total = round($fees->sum('amount'), 2);
-        if ($total > (float) config('erp.finance.fee_limit', 10000000)) {
-            abort_if(DB::table('finance_approvals')->where('type', 'fee')->where('ref_id', $doctorId)->where('status', 'pending')->exists(), 409, 'Pembayaran fee dokter ini masih menunggu persetujuan.');
-            self::approval('fee', $doctorId, 'Bayar fee '.$fees->first()->doctor_name.' ('.$fees->count().' item)', $total, ['ids' => $fees->pluck('id')->all()], $by);
-
-            return 'Fee di atas batas, menunggu persetujuan Owner.';
-        }
-        self::postFees($fees);
-
-        return 'Fee dibayar dan dicatat sebagai biaya.';
+        self::fail(['fee' => \App\Core\Integration\IntegrationService::FEE_VIA_PAYSLIP]);
     }
 
     private static function postFees($fees): void
@@ -360,6 +350,7 @@ class FinanceOps
     {
         abort_unless(preg_match('/^\d{4}-\d{2}$/', $period), 422);
         abort_if(Closing::isClosed($period), 409, 'Bulan sudah ditutup.');
+        \App\Core\Integration\IntegrationService::assertCanClose($period); // Spec Integrasi §8.4 + §6
         $warnings = self::closeWarnings($period);
         if ($warnings && trim((string) $reason) === '') {
             self::fail(['reason' => implode(' ', $warnings).' Isi alasan untuk tetap menutup bulan.']);
@@ -376,5 +367,6 @@ class FinanceOps
         }
         DB::table('finance_periods')->where('period', $period)->update(['status' => 'reopened', 'reopened_by' => $owner->id, 'reopened_at' => now(), 'reopen_reason' => $reason, 'updated_at' => now()]);
         self::audit('finance_periods', $period, 'reopened', ['reason' => $reason]);
+        \App\Core\Integration\IntegrationService::postExceptions($period); // data terlambat dijurnal ke tanggal aslinya
     }
 }

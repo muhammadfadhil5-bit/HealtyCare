@@ -28,6 +28,10 @@ class UpApplier
             return false;
         }
         $existing ? DB::table($table)->where('id', $payload['id'])->update($data) : DB::table($table)->insert($data);
+        if ($existing && $table === 'e_doctor_schedules') {
+            // Spec Integrasi PT-4: jadwal diubah Admin Outlet di lokal → booking online yang terdampak dibatalkan di cloud.
+            app(\App\Core\Booking\BookingScheduleService::class)->cancelUnconverted((string) $payload['id'], empty($payload['is_active']) ? 'Jadwal praktik ditiadakan' : 'Jadwal praktik berubah');
+        }
 
         return true;
     }

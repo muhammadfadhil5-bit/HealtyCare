@@ -32,3 +32,14 @@ Artisan::command('procurement:suggest', function () {
 if (config('erp.mode') === 'cloud') {
     Schedule::command('procurement:suggest')->dailyAt('01:30');
 }
+
+// Spec Integrasi §5.1, §6 (PT-5): serah terima diperbarui & rekonsiliasi dihitung tiap hari (juga saat tutup buku).
+Artisan::command('integration:daily', function () {
+    \App\Core\Integration\Handoffs::refresh();
+    \App\Core\Integration\IntegrationService::reconcile(now()->format('Y-m'));
+    \App\Core\Integration\IntegrationService::reconcile(now()->subMonth()->format('Y-m'));
+    $this->info('Serah terima & rekonsiliasi diperbarui.');
+})->purpose('Serah terima & rekonsiliasi harian');
+if (config('erp.mode') === 'cloud') {
+    Schedule::command('integration:daily')->dailyAt('02:30');
+}

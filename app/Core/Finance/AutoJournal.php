@@ -105,20 +105,9 @@ class AutoJournal
                 }
             });
 
-        // J16 hutang: PO yang sudah diterima gudang pusat.
-        foreach (Entity::for('purchase_orders')->newQuery()->where('status', 'received')->where('total', '>', 0)->get() as $po) {
-            if (DB::table('payables')->where('po_id', $po->id)->exists()) {
-                continue;
-            }
-            $supplier = Entity::for('suppliers')->newQuery()->find($po->supplier_id);
-            $date = substr((string) $po->updated_at, 0, 10);
-            $id = (string) \Illuminate\Support\Str::uuid();
-            DB::table('payables')->insert(['id' => $id, 'po_id' => $po->id, 'number' => $po->po_no, 'supplier_id' => $po->supplier_id, 'supplier_name' => $supplier?->name,
-                'amount' => $po->total, 'invoice_date' => $date, 'due_date' => Carbon::parse($date)->addDays((int) preg_replace('/\D/', '', (string) $supplier?->payment_terms) ?: 30)->toDateString(),
-                'created_at' => now(), 'updated_at' => now()]);
-            self::post('AP-'.$po->id, $date, "Barang diterima gudang pusat, PO {$po->po_no}", $coa['1301'], $coa['2101'], (float) $po->total);
-            $n['payables']++;
-        }
+        // Spec Integrasi K1/§5.2: hutang dibuat saat Gudang menerima PO; di sini hanya diperiksa bahwa hutangnya ada.
+        $n['payables'] = Entity::for('purchase_orders')->newQuery()->where('status', 'received')->where('total', '>', 0)->get()
+            ->filter(fn ($po) => ! DB::table('payables')->where('po_id', $po->id)->exists())->count();
 
         return $n;
     }
@@ -148,9 +137,11 @@ class AutoJournal
         }
         $original = null;
         if (Closing::isClosed(substr($date, 0, 7))) {
-            $original = $date;
-            $desc .= ' · Transaksi '.Carbon::parse($date)->translatedFormat('j M').', diterima setelah tutup buku';
-            $date = now()->startOfMonth()->toDateString();
+            // Spec Integrasi K4 / §8.5: data untuk periode yang sudah ditutup disimpan tanpa jurnal dan menjadi pengecualian untuk Finance.
+            \App\Core\Integration\IntegrationService::closedPeriodException($no, substr($date, 0, 10), $desc,
+                ['date' => substr($date, 0, 10), 'desc' => $desc, 'debit' => $debit, 'credit' => $credit, 'amount' => $amount, 'outlet_id' => $outletId, 'extra' => $extra], $outletId);
+
+            return;
         }
         Entity::for('journals')->newQuery()->create(['journal_no' => $no, 'date' => $date, 'description' => $desc, 'debit_account_id' => $debit, 'credit_account_id' => $credit,
             'amount' => round($amount, 2), 'outlet_id' => $outletId, 'is_active' => true, 'status' => 'posted', 'original_date' => $original] + $extra);

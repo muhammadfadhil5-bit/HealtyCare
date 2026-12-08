@@ -66,7 +66,8 @@ class PayrollService
 
             // PT-6: fee nakes yang belum dibayar masuk slip.
             $fees = $emp->user_id ? Entity::for('doctor_fees')->newQuery()->where('doctor_id', (string) $emp->user_id)->where('status', 'unpaid')
-                ->whereNull('payslip_id')->where('created_at', '<=', $end->copy()->endOfDay())->get() : collect();
+                ->whereNull('payslip_id')->where('created_at', '<=', $end->copy()->endOfDay())
+                ->whereIn('id', \App\Core\Integration\IntegrationService::verifiedFeeIds())->get() : collect(); // Spec Integrasi §5.3: hanya fee yang disahkan Finance
             $feeTotal = round((float) $fees->sum('amount'), 2);
             if ($feeTotal != 0.0) {
                 $gross += $feeTotal;

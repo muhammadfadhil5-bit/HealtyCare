@@ -13,7 +13,7 @@
         ['Rekonsiliasi bank', 'Cocokkan mutasi bank', 'finance.bank'],
         ['Piutang', $rp($recOpen).' belum dibayar · lewat tempo '.$rp($recOverdue), 'finance.receivables'],
         ['Hutang', $rp($payDue).' jatuh tempo 7 hari', 'finance.payables'],
-        ['Fee dokter', 'Pembayaran fee dokter', 'finance.fees'],
+        ['Rekap fee nakes', 'Sahkan fee sebelum payroll', 'finance.fees'],
         ['Laporan', 'Laba rugi, neraca, arus kas', 'finance.reports'],
         ['Pajak', 'Rekap PPN & PPh 21', 'finance.tax'],
         ['Tutup buku', 'Kunci bulan yang sudah selesai', 'finance.closing'],
@@ -32,6 +32,11 @@
     if (auth()->user()->can('warehouse.adjust.approve') && \Illuminate\Support\Facades\Route::has('warehouse.adjustments')) {
         $cards[] = ['Penyesuaian & opname gudang', \Illuminate\Support\Facades\DB::table('stock_adjustments')->where('status', 'pending')->count().' penyesuaian · '.\Illuminate\Support\Facades\DB::table('warehouse_opnames')->where('status', 'pending')->count().' opname menunggu', 'warehouse.adjustments'];
     }
+    // Spec Integrasi: rekap fee, harga paket, aset GA, rekonsiliasi.
+    $u = auth()->user();
+    if ($u->can('reconcile.view')) { $cards[] = ['Rekonsiliasi', \App\Core\Integration\IntegrationService::unexplained(now()->subMonth()->format('Y-m')).' selisih tanpa keterangan bulan lalu', 'finance.reconcile']; }
+    if ($u->can('packages.approve')) { $cards[] = ['Harga paket', \Illuminate\Support\Facades\DB::table('e_packages')->where('approval_status', 'pending')->count().' paket menunggu Finance', 'finance.packages']; }
+    if ($u->can('assets.confirm')) { $cards[] = ['Aset dari GA', \Illuminate\Support\Facades\DB::table('e_ga_assets')->where('asset_status', 'proposed')->count().' usulan aset tetap', 'finance.assets']; }
     foreach (\App\Core\Entities\EntityRegistry::forModule('Finance') as $k => $e) {
         if (! ($e['hidden'] ?? false) && in_array($e['mode'] ?? 'both', ['both', config('erp.mode')], true)) {
             $cards[] = [$e['label'], \Illuminate\Support\Facades\DB::table('e_'.$k)->count().' data · '.count($e['fields']).' kolom', ['entity.index', $k]];

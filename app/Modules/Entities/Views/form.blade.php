@@ -5,7 +5,7 @@
 <form method="POST" enctype="multipart/form-data" action="{{ $row->exists ? route('entity.update', [$key, $row->id]) : route('entity.store', $key) }}" class="bg-base-100 rounded-xl shadow p-6 grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl text-sm">
     @csrf @if($row->exists) @method('PUT') @endif
     @if($errors->any())<div class="alert alert-error mb-4">@foreach($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
-    @foreach($spec['fields'] as $name => $f)
+    @foreach(array_filter($spec['fields'], fn ($f) => ! ($f['system'] ?? false)) as $name => $f)
         @continue($f['auto'] ?? false)
         <div class="{{ in_array($f['t'], ['text']) ? 'col-span-1 md:col-span-2' : '' }}">
             <label class="mb-1 block font-medium">{{ $f['l'] }}@if($f['r'] ?? false) <span class="text-error">*</span>@endif</label>

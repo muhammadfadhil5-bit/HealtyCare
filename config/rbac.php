@@ -10,7 +10,9 @@ $all = ['dashboard.view', 'outlets.manage', 'users.manage', 'satusehat.view', 's
     // Spec Purchasing §8
     'procurement.approve.finance', 'procurement.approve.owner', 'procurement.request', 'supplier.manage', 'supply.minmax.manage', 'supplier.return.request',
     // Spec Gudang Pusat §8
-    'warehouse.opname', 'warehouse.opname.approve', 'warehouse.adjust.approve', 'warehouse.disposal.approve', 'warehouse.transfer.approve', 'inventory.opname.approve'];
+    'warehouse.opname', 'warehouse.opname.approve', 'warehouse.adjust.approve', 'warehouse.disposal.approve', 'warehouse.transfer.approve', 'inventory.opname.approve',
+    // Spec Integrasi §12
+    'icd.manage', 'rooms.manage', 'schedules.manage', 'packages.manage', 'packages.approve', 'assets.confirm', 'assets.propose', 'fees.verify', 'reconcile.view', 'tasks.view', 'items.manage', 'insurers.manage'];
 
 return [
     // Nama peran yang tampil di layar.
@@ -37,14 +39,14 @@ return [
 
     'roles' => [
         'owner'      => ['*'],
-        'outlet_admin' => ['dashboard.view', 'inpatient.view', 'housekeeping.view', 'registration.view', 'booking.view', 'billing.view', 'billing.void', 'inventory.view', 'pos.view', 'attendance.view', 'audit.view', 'users.manage', 'outlets.operational', 'hr.team.approve', 'inventory.opname.approve'],
-        'finance'    => ['dashboard.view', 'dashboard.owner.view', 'dashboard.owner.finance', 'billing.view', 'billing.void', 'tariffs.approve', 'finance.view', 'finance.manage', 'insurance.view', 'procurement.view', 'bi.view', 'attendance.view', 'hr.salary.view', 'hr.payroll.approve', 'hr.payroll.pay', 'hr.rules.approve', 'procurement.approve.finance', 'warehouse.view', 'warehouse.opname.approve', 'warehouse.adjust.approve'],
+        'outlet_admin' => ['dashboard.view', 'inpatient.view', 'housekeeping.view', 'registration.view', 'booking.view', 'billing.view', 'billing.void', 'inventory.view', 'pos.view', 'attendance.view', 'audit.view', 'users.manage', 'outlets.operational', 'hr.team.approve', 'inventory.opname.approve', 'rooms.manage', 'schedules.manage'],
+        'finance'    => ['dashboard.view', 'dashboard.owner.view', 'dashboard.owner.finance', 'billing.view', 'billing.void', 'tariffs.approve', 'finance.view', 'finance.manage', 'insurance.view', 'procurement.view', 'bi.view', 'attendance.view', 'hr.salary.view', 'hr.payroll.approve', 'hr.payroll.pay', 'hr.rules.approve', 'procurement.approve.finance', 'warehouse.view', 'warehouse.opname.approve', 'warehouse.adjust.approve', 'packages.approve', 'assets.confirm', 'fees.verify', 'reconcile.view', 'insurers.manage'],
         // Spec Dashboard Owner: Marketing melihat omzet, kunjungan, penjamin, layanan, obat; tanpa laba, kas, piutang, fee.
-        'marketing'  => ['dashboard.view', 'dashboard.owner.view', 'marketing.view', 'booking.view', 'attendance.view'],
+        'marketing'  => ['dashboard.view', 'dashboard.owner.view', 'marketing.view', 'booking.view', 'attendance.view', 'packages.manage'],
         'hr'         => ['dashboard.view', 'hr.view', 'attendance.view', 'users.create', 'audit.view', 'hr.salary.view', 'hr.employees.manage', 'hr.payroll.run', 'hr.fee.schemes.manage', 'hr.licenses.manage', 'hr.rules.manage'],
-        'purchasing' => ['dashboard.view', 'procurement.view', 'procurement.manage', 'warehouse.view', 'supplier.manage'],
+        'purchasing' => ['dashboard.view', 'procurement.view', 'procurement.manage', 'warehouse.view', 'supplier.manage', 'items.manage'],
         'warehouse'  => ['dashboard.view', 'warehouse.view', 'warehouse.manage', 'procurement.request', 'supply.minmax.manage', 'supplier.return.request', 'warehouse.opname', 'warehouse.transfer.approve'],
-        'ga'         => ['dashboard.view', 'ga.view', 'ga.manage', 'procurement.request'],
+        'ga'         => ['dashboard.view', 'ga.view', 'ga.manage', 'procurement.request', 'assets.propose'],
         'it'         => ['*'],   // IT = admin sistem: akses semua modul, KECUALI data gaji (Spec HR K1, lihat User::SALARY_PERMISSIONS).
         'operations' => ['dashboard.view', 'outlets.manage', 'tariffs.manage', 'operations.view', 'reports.outlet.view'],
         'registration' => ['dashboard.view', 'registration.view', 'booking.view', 'igd.view', 'inpatient.view', 'attendance.view'],

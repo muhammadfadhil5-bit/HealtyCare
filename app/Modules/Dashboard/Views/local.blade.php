@@ -9,6 +9,7 @@
 @else
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="bg-base-100 rounded-xl shadow p-4"><div class="text-sm text-base-content/65">Klasifikasi</div><div class="text-lg font-semibold">{{ $outlet->classification_label }}</div></div>
+        @if($lastSent === null ? $outboxPending > 0 : $lastSent->lt(now()->subHours(24)))<div class="alert alert-warning lg:col-span-3 text-sm" data-sync-stale>Outlet ini belum sinkron ke cloud lebih dari 24 jam. Finance tidak bisa menutup buku sampai data terkirim.</div>@endif
         <div class="bg-base-100 rounded-xl shadow p-4"><div class="text-sm text-base-content/65">Antrian sinkronisasi</div><div class="text-lg font-semibold">{{ $outboxPending }} menunggu kirim</div></div>
         <div class="bg-base-100 rounded-xl shadow p-4"><div class="text-sm text-base-content/65">Layanan aktif</div><div class="text-sm">{{ collect($outlet->services)->map(fn($s) => config("erp.services.$s.label"))->join(', ') }}</div></div>
     </div>

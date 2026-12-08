@@ -46,6 +46,9 @@ class EntityRegistry
     {
         $rules = [];
         foreach ($spec['fields'] as $name => $f) {
+            if ($f['system'] ?? false) {
+                continue; // diisi alur kerja, bukan form
+            }
             $base = $f['r'] ?? false ? ['required'] : ['nullable'];
             $rules[$name] = array_merge($base, match ($f['t']) {
                 'int' => ['integer'], 'decimal' => ['numeric'], 'date' => ['date'], 'bool' => ['boolean'],

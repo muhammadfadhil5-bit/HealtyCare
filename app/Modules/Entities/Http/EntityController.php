@@ -21,7 +21,9 @@ class EntityController extends Controller
         abort_unless($resolver->isEnabled($spec['module']), 404);
         abort_unless(in_array($spec['mode'], ['both', config('erp.mode')], true), 404);
         $perm = config("erp.module_catalog.{$spec['module']}.permission");
-        abort_if($perm && ! auth()->user()->can($perm), 403);
+        // Spec Integrasi §4: pemilik data (mis. Marketing untuk paket) boleh membuka datanya walau tanpa akses modul.
+        abort_if($perm && ! auth()->user()->can($perm) && ! (isset($spec['manage']) && auth()->user()->can($spec['manage'])), 403,
+            $write && isset($spec['owner']) ? "Data ini dikelola oleh {$spec['owner']}. Anda hanya dapat melihat." : '');
         abort_if(isset($spec['perm']) && ! auth()->user()->can($spec['perm']), 403); // Spec HR §7: data gaji
         abort_if($write && ($spec['readonly'] ?? false), 404);
         // Spec HR §11: menulis data SDM butuh permission sesuai jenis data.
@@ -30,7 +32,8 @@ class EntityController extends Controller
         abort_if($write && $hrManage && ! auth()->user()->can($hrManage), 403);
         // Spec Role Manajemen 5: menulis data modul butuh permission .manage (melihat cukup .view).
         $manage = $spec['manage'] ?? ['MasterData' => 'masterdata.manage', 'Procurement' => 'procurement.manage', 'CentralWarehouse' => 'warehouse.manage', 'GeneralAffair' => 'ga.manage'][$spec['module']] ?? null;
-        abort_if($write && $manage && ! auth()->user()->can($manage), 403);
+        // Spec Integrasi §4: satu data satu pemilik; departemen lain hanya melihat.
+        abort_if($write && $manage && ! auth()->user()->can($manage), 403, isset($spec['owner']) ? "Data ini dikelola oleh {$spec['owner']}. Anda hanya dapat melihat." : '');
 
         return $spec;
     }
@@ -82,6 +85,12 @@ class EntityController extends Controller
         $data = $this->clean($request, $entity, $spec);
         $data['outlet_id'] ??= config('erp.mode') === 'local' ? CurrentOutlet::id() : null;
         $data['is_active'] = true;
+        if ($entity === 'doctor_schedules' && config('erp.mode') === 'local') {
+            $data['outlet_id'] = CurrentOutlet::id(); // Spec Integrasi §5.7: Admin Outlet hanya untuk outletnya
+        }
+        if ($entity === 'packages') {
+            $data['approval_status'] = 'pending'; // Spec Integrasi §5.6: menunggu Finance
+        }
         $this->hrGuards($entity, $data);
         $row = Entity::for($entity)->newQuery()->create($data);
         if ($entity === 'employees') {
@@ -138,6 +147,14 @@ class EntityController extends Controller
             $this->hrGuards($entity, $data + $row->getAttributes());
             if ($entity === 'purchase_orders' && $row->status === 'pending_approval' && ($data['status'] ?? null) === 'ordered') {
                 $data['status'] = 'pending_approval'; // belum disetujui: tidak bisa dikirim ke pemasok
+            }
+            if ($entity === 'packages') {
+                $data['approval_status'] = 'pending';
+                $data['reject_reason'] = null;
+            }
+            if ($entity === 'doctor_schedules' && config('erp.mode') === 'local') {
+                abort_unless((string) $row->outlet_id === (string) CurrentOutlet::id(), 403);
+                unset($data['outlet_id']);
             }
             $row->update($data);
             if ($entity === 'purchase_orders') {
@@ -199,6 +216,9 @@ class EntityController extends Controller
         }
         $data = [];
         foreach ($spec['fields'] as $name => $f) {
+            if ($f['system'] ?? false) {
+                continue;
+            }
             if ($f['t'] === 'bool') {
                 $data[$name] = $request->boolean($name);
             } elseif ($f['t'] === 'file') {

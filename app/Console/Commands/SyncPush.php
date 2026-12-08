@@ -32,7 +32,7 @@ class SyncPush extends Command
             $res = Http::withHeaders(['X-Outlet-Key' => $outlet->sync_key, 'X-App-Version' => config('erp.version')])->acceptJson()->timeout(30)
                 ->post("$cloud/api/sync/push", ['records' => $rows->map(fn ($r) => [
                     'entity' => $r->entity, 'entity_id' => $r->entity_id, 'version' => $r->version, 'payload' => json_decode($r->payload, true),
-                ])->all()]);
+                ])->all(), 'outbox_pending' => max(0, SyncOutbox::where('status', 'pending')->count() - $rows->count())]); // Spec Integrasi §8: sisa antrean
         } catch (\Throwable $e) {
             Cache::forget('erp.syncing.'.$outlet->id);
             Cache::put('erp.cloud-online.'.$outlet->id, false, now()->addSeconds(20));

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', $title)
 @section('content')
+<x-handoff-alert />
 <x-page-header :title="$title" subtitle="Hal yang perlu ditindaklanjuti hari ini, untuk semua outlet." />
 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" data-role-dashboard>
     @forelse($cards as $card)

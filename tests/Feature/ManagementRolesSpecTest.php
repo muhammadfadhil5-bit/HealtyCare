@@ -48,7 +48,7 @@ class ManagementRolesSpecTest extends TestCase
         foreach ($expect as $role => $labels) {
             $this->actingAs($this->user($role));
             $menu = array_column(app(\App\Core\Outlet\MenuBuilder::class)->build($this->user($role)), 'label');
-            $this->assertSame([...$labels, 'Data Saya'], $menu, $role); // Spec HR §6: Data Saya untuk semua role
+            $this->assertSame([...$labels, 'Tugas Saya', 'Data Saya'], $menu, $role); // Spec HR §6 + Spec Integrasi §7
             $this->get('/dashboard')->assertOk()->assertSee($labels[0])->assertSee('data-role-dashboard', false)->assertDontSee('Keuangan & Akuntansi');
         }
     }

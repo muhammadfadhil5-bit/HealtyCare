@@ -250,14 +250,7 @@ class FinanceController extends Controller
         $rows = DB::table('e_doctor_fees')->where('status', 'unpaid')->whereNull('payslip_id')->groupBy('doctor_id', 'doctor_name')->selectRaw('doctor_id, doctor_name, count(*) n, sum(amount) total')->get();
         $paid = DB::table('e_doctor_fees')->where('status', 'paid')->orderByDesc('updated_at')->limit(30)->get();
 
-        return view('finance::fees', ['rows' => $rows, 'paid' => $paid, 'pending' => DB::table('finance_approvals')->where('type', 'fee')->where('status', 'pending')->pluck('ref_id')->flip()]);
-    }
-
-    public function payFees(Request $request)
-    {
-        $this->manage();
-
-        return back()->with('status', FinanceOps::payFees($request->validate(['doctor_id' => 'required|string'])['doctor_id'], auth()->user()));
+        return view('finance::fees', ['rows' => $rows, 'paid' => $paid, 'verified' => DB::table('fee_verifications')->latest('id')->first()]);
     }
 
     // ---- Laporan ----
@@ -309,7 +302,10 @@ class FinanceController extends Controller
         $periods = collect(range(0, 11))->map(fn ($i) => now()->startOfMonth()->subMonths($i)->format('Y-m'));
         $rows = DB::table('finance_periods')->get()->keyBy('period');
 
-        return view('finance::closing', ['periods' => $periods, 'rows' => $rows, 'warnings' => FinanceOps::closeWarnings(now()->subMonth()->format('Y-m')), 'stale' => OwnerDashboard::staleOutlets()]);
+        $blockers = $periods->mapWithKeys(fn ($p) => [$p => \App\Core\Integration\IntegrationService::syncBlockers($p)]);
+
+        return view('finance::closing', ['periods' => $periods, 'rows' => $rows, 'blockers' => $blockers,
+            'exceptions' => DB::table('period_exceptions')->where('status', 'open')->orderBy('date')->get(), 'warnings' => FinanceOps::closeWarnings(now()->subMonth()->format('Y-m')), 'stale' => OwnerDashboard::staleOutlets()]);
     }
 
     public function close(Request $request)
